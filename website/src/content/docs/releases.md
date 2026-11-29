@@ -11,11 +11,11 @@ Use this table to choose the version for your setup:
 
 | Path | Version | Install command |
 | --- | --- | --- |
-| Local tracking only | 3.4.0 from PyPI | `pip install agenticml-lite` |
-| Self-hosted server | 3.4.0 from PyPI | `pip install 'agenticml-lite[system]'` |
-| Hosted service | 3.4.0 from PyPI | `pip install 'agenticml-lite[system]'` |
+| Local tracking only | 3.5.0 from PyPI | `pip install agenticml-lite` |
+| Self-hosted server | 3.5.0 from PyPI | `pip install 'agenticml-lite[system]'` |
+| Hosted service | 3.5.0 from PyPI | `pip install 'agenticml-lite[system]'` |
 
-`pip install agenticml-lite` installs 3.4.0, which includes the server and hosted service support. To stay on 1.0.0, run `pip install agenticml-lite==1.0.0`. Version 1.0.0 supports local tracking only. It cannot sync to a 2.x or 3.0 server.
+`pip install agenticml-lite` installs 3.5.0, which includes the server and hosted service support. To stay on 1.0.0, run `pip install agenticml-lite==1.0.0`. Version 1.0.0 supports local tracking only. It cannot sync to a 2.x or 3.0 server.
 
 A 2.2 client has not been checked against the hosted service. Use 3.0 or newer.
 
@@ -28,6 +28,29 @@ pip show agenticml-lite
 ```
 
 This works on every version. The `agenticml --version` command works from 3.0. On 1.0.0 and 2.x, use `pip show`.
+
+---
+
+## 3.5.0
+
+**Status:** Released Nov 29, 2026 (tag `v3.5.0`). On PyPI.
+
+Only the server needs 3.5.0, and only to be shown inside another application. Training machines need nothing new. Nothing in the store format or in the sync protocol changes. A server started without the new option answers with the same headers as 3.4.0.
+
+Install from PyPI:
+
+```bash
+pip install -U 'agenticml-lite[system]'
+```
+
+### Embed the dashboard in another application
+
+An application you run can show the dashboard's run, compare and lineage views in a frame, without the dashboard's top bar. See [Showing the dashboard inside another application](https://github.com/agenticML/agenticml-lite/blob/main/docs/SERVER.md#showing-the-dashboard-inside-another-application).
+
+- **Frame origins:** `--frame-ancestors` on `agenticml server serve` (repeat it for each origin) or `AGENTICML_SERVER_FRAME_ANCESTORS` (separate origins with spaces or commas) lists the origins that may frame the dashboard. Use `https://` for any host, and `http://` only for `localhost` and `127.0.0.1`. IPv6 addresses are refused. A bad value stops the server at startup. Only the workspace dashboard page, `/w/<slug>/`, can be framed. Every other page keeps `frame-ancestors 'none'`. `agenticml server up` and `agenticml ui` have no option for it.
+- **Embed mode and theme:** `?embed=1` hides the top bar and the Contact control. `theme=dark` or `theme=light` sets the theme for that page load only. Both also work in `agenticml ui`.
+- **Lineage address:** `#/lineage/<run_id>` opens the lineage view of that run's task, with that run focused. The Lineage button sets the same address, so Back closes the view and a reload reopens it.
+- **Sign-in:** The session cookie stays `SameSite=Strict`. A framed dashboard is signed in only when the embedding page is on the same site as the dashboard. Otherwise, open the dashboard in its own tab and sign in.
 
 ---
 
