@@ -1,9 +1,10 @@
 # Package 44: Remove the hosted service
 
-Status: in progress (first plan Nov 29, 2026, built in draft
-[#111](https://github.com/agenticML/agenticml-lite/pull/111); rescoped the
-same day to full removal; see "Rescope" below).
-44.0–44.4 done Nov 29, 2026; merged in #111.
+Status: in progress. 44.0–44.4 and 44.6 done; 44.5 partly done (AWS and
+GitHub done Nov 29, 2026; the owner's Namecheap DNS, Firebase project and bill
+check are left). The first plan (Nov 29, 2026) was built in draft
+[#111](https://github.com/agenticML/agenticml-lite/pull/111); it was rescoped
+the same day to full removal, see "Rescope" below. 44.0–44.4 are merged in #111.
 Renumbered from 43 on Nov 29, 2026, because the dashboard embed package (#110) took 43.
 
 ## Goal
@@ -241,3 +242,45 @@ service.
   or mentions; the redirects work.
 - 44.5 is done and the bill shows no hosted resources.
 - 44.6 is merged.
+
+## Teardown record (Nov 29, 2026)
+
+Part 44.5 (AWS and GitHub) was done by the supervisor with the owner's
+approval, in us-east-2. No copy of the hosted service's data is kept. The
+leftovers of the old agenticml-server are listed under "Kept".
+
+Deleted:
+
+- CloudFormation stacks `agenticml-hosted` and `agenticml-hosted-bootstrap`.
+  The monthly budget alert went with the bootstrap stack.
+- Retained data: both S3 buckets (3,567 object versions), the EFS file system,
+  backup vault `agenticml-hosted` (34 recovery points), and every RDS snapshot
+  of the hosted database.
+- ECR repository `agenticml/lite-server`, the ACM certificate for
+  `app.agenticml.xyz`, and SSM parameter `/agenticml/cost-alerts/state`.
+- GitHub: the `hosted` environment. Two waiting "Deploy hosted service" runs
+  were cancelled. No monitor issue was open.
+- `app.agenticml.xyz` no longer answers. No copy of the service data is kept.
+- Part 44.0: the owner checked `/admin`. There were no other accounts, so no
+  email was sent.
+
+Left for the owner:
+
+- Namecheap: remove the `app` CNAME and its certificate-validation CNAME. `app`
+  still points at the deleted load balancer. Keep the apex, `www` and mail
+  records.
+- Firebase: delete the project. It still holds the sign-in accounts.
+- Cost Explorer: on Dec 1, 2026 (two days later), check for ECS, RDS, ELB, EFS
+  or public IPv4 charges.
+
+Kept, by the owner's choice (leftovers of the old agenticml-server):
+
+- S3 `agenticml-frontend` and `agenticml-user-artifacts`; ECR `agenticml/backend`;
+  the `api.agenticml.xyz` certificate; three manual RDS snapshots; log groups
+  `/aws/rds/instance/agenticml-db/postgresql` and `/ecs/agenticml-backend`; the
+  GitHub OIDC provider; the backend and frontend deploy roles.
+- The server's hosted-mode code (Postgres, S3, Firebase, workspaces) stays in
+  the MIT package for self-hosters.
+
+The owner decisions on the leftovers and the Firebase and DNS steps are in the
+roadmap Backlog under "Owner steps".

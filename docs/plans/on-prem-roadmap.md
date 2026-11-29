@@ -18,20 +18,22 @@ plans live next to it:
 
 ## Product direction
 
-- One server codebase, two ways to run it (changed Nov 7, 2026, for 3.0):
+- One server codebase, one way we offer it (changed Nov 29, 2026; two ways
+  from Nov 7, 2026, for 3.0):
   - **Self-hosted:** customers run the open-source server on their own
-    machines, with nothing sent to us.
-  - **Hosted:** we run the same server on AWS on one hostname; each customer
-    is a workspace, like agenticml-server. We hold their data, including
-    code diffs. It replaces agenticml-server.
+    machines, on a private network, or in their own AWS account (the template
+    in `deploy/aws-self-hosted/`), with nothing sent to us.
+  - **Hosted:** we ran a hosted service from 3.0 until Nov 29, 2026, and
+    removed it (package 44). Hosted mode stays in the server as a self-hosting
+    option.
 - Everything is open source under MIT in `agenticML/agenticml-lite`, including
-  the server and the team features. Revenue comes from the hosted service,
-  support and managed installs, not closed code.
+  the server and the team features. Revenue comes from support and managed
+  installs, not closed code.
 - The local workflow (training plus `agenticml ui`) is never broken to make
   the server work. The SDK and the local v1 store do not change.
-- From 3.0, server state lives in a database (SQLite self-hosted, Postgres
-  hosted); run files stay v1 files and metrics stay out of the database
-  except for one summary row per run and metric.
+- From 3.0, server state lives in a database (SQLite self-hosted, Postgres for
+  multi-process deployments); run files stay v1 files and metrics stay out of
+  the database except for one summary row per run and metric.
 
 ## Releases
 
@@ -518,15 +520,16 @@ hosted service, with the docs at `/docs`, and offered to move off GitHub Pages
 for it. The agreed layout keeps the app at `app.agenticml.xyz` and the site on
 Pages. Only `/` changes: it becomes a product landing page with a Sign up call
 to action. Every docs and blog URL stays where it is. The reasons are in the
-plan.
+plan. The Sign up call to action, the app link and the app itself were removed
+in package 44.
 
 | # | Package | Depends on | Coder | Size | Plan | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 42 | Product landing page at `agenticml.xyz/` (hero with Sign up, install strip, demo, three ways, features, blog posts, docs cards) | 39 | Sonnet; supervisor reviews | M | [plan](packages/42-landing-page.md) | in review (built Nov 29, 2026; draft [#109](https://github.com/agenticML/agenticml-lite/pull/109)) |
-| 42.1 | Landing page: `index.mdx`, landing components (hero screenshot with a Watch the demo control), image copies, social card, CSS | – | Sonnet | M | [plan](packages/42-landing-page.md#part-421-landing-page-sonnet) | in review |
-| 42.2 | Header Docs link (wide header and mobile menu) | – | Sonnet | S | [plan](packages/42-landing-page.md#part-422-header-docs-link-sonnet) | in review |
-| 42.3 | Sign-in page opens on the Sign up tab for `/login#signup`; UI tests (live after a hosted deploy) | – | Sonnet | S | [plan](packages/42-landing-page.md#part-423-open-the-sign-up-tab-from-a-link-sonnet) | in review |
-| 42.4 | Landing checks in `overflow-check.mjs` (links, images, 1280px, lazy GIF) and an image-copy facts test | 42.1, 42.2 | Sonnet | S | [plan](packages/42-landing-page.md#part-424-checks-and-tests-sonnet) | in review |
+| 42 | Product landing page at `agenticml.xyz/` (hero with Sign up, install strip, demo, three ways, features, blog posts, docs cards) | 39 | Sonnet; supervisor reviews | M | [plan](packages/42-landing-page.md) | done ([#109](https://github.com/agenticML/agenticml-lite/pull/109)) |
+| 42.1 | Landing page: `index.mdx`, landing components (hero screenshot with a Watch the demo control), image copies, social card, CSS | – | Sonnet | M | [plan](packages/42-landing-page.md#part-421-landing-page-sonnet) | done ([#109](https://github.com/agenticML/agenticml-lite/pull/109)) |
+| 42.2 | Header Docs link (wide header and mobile menu) | – | Sonnet | S | [plan](packages/42-landing-page.md#part-422-header-docs-link-sonnet) | done ([#109](https://github.com/agenticML/agenticml-lite/pull/109)) |
+| 42.3 | Sign-in page opens on the Sign up tab for `/login#signup`; UI tests (live after a hosted deploy) | – | Sonnet | S | [plan](packages/42-landing-page.md#part-423-open-the-sign-up-tab-from-a-link-sonnet) | done ([#109](https://github.com/agenticML/agenticml-lite/pull/109)) |
+| 42.4 | Landing checks in `overflow-check.mjs` (links, images, 1280px, lazy GIF) and an image-copy facts test | 42.1, 42.2 | Sonnet | S | [plan](packages/42-landing-page.md#part-424-checks-and-tests-sonnet) | done ([#109](https://github.com/agenticML/agenticml-lite/pull/109)) |
 
 ### Remove the hosted service
 
@@ -541,14 +544,14 @@ workspaces) stays in the MIT package as a self-hosting option. The decisions
 
 | # | Package | Depends on | Coder | Size | Plan | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 44 | Remove the hosted service: repo and site removal, AWS/DNS/Firebase teardown, record (rescoped Nov 29 from a gentle retirement) | – | Owner; Sonnet; supervisor reviews | M | [plan](packages/44-remove-hosted-service.md) | in progress (44.0–44.4 done in [#111](https://github.com/agenticML/agenticml-lite/pull/111); owner teardown 44.5 and record 44.6 left) |
+| 44 | Remove the hosted service: repo and site removal, AWS/DNS/Firebase teardown, record (rescoped Nov 29 from a gentle retirement) | – | Owner; Sonnet; supervisor reviews | M | [plan](packages/44-remove-hosted-service.md) | in progress (44.0–44.4 and 44.6 done; 44.5 owner DNS and Firebase steps left) |
 | 44.0 | Check users on `/admin`, email them if any | – | Owner | S | [plan](packages/44-remove-hosted-service.md#part-440-before-the-teardown-owner) | done (Nov 29, 2026: the owner checked `/admin`; no other accounts, so no email was sent) |
 | 44.1 | Delete `deploy/aws/`, hosted scripts, `docs/HOSTED.md` and their tests; CI keeps the self-hosted template lint | – | Sonnet | S | [plan](packages/44-remove-hosted-service.md#part-441-delete-the-service-files-sonnet) | done (Sonnet coded, supervisor reviewed; [#111](https://github.com/agenticML/agenticml-lite/pull/111)) |
 | 44.2 | Site: delete `/hosted/`, `/legal/` and the retirement post; redirects to `/server/`; no hosted mentions | – | Sonnet | S | [plan](packages/44-remove-hosted-service.md#part-442-site-pages-sonnet) | done (Sonnet coded, supervisor reviewed; [#111](https://github.com/agenticML/agenticml-lite/pull/111)) |
 | 44.3 | Site checks: no app links anywhere, eight redirects, overflow | 44.2 | Sonnet | S | [plan](packages/44-remove-hosted-service.md#part-443-site-checks-sonnet) | done (Sonnet coded, supervisor reviewed; [#111](https://github.com/agenticML/agenticml-lite/pull/111)) |
 | 44.4 | README, SERVER.md, threat model, facts tests | 44.1, 44.2 | Sonnet | S | [plan](packages/44-remove-hosted-service.md#part-444-readme-docs-and-facts-tests-sonnet) | done (Sonnet coded, supervisor reviewed; [#111](https://github.com/agenticML/agenticml-lite/pull/111)) |
-| 44.5 | Teardown: stacks and retained resources, DNS, GitHub `hosted` environment, Firebase project, bill check | 44.0, #111 merged | Owner | S | [plan](packages/44-remove-hosted-service.md#part-445-teardown-owner) | not started |
-| 44.6 | Record: roadmap direction and statuses, moot Backlog entries closed | 44.5 | Supervisor | S | [plan](packages/44-remove-hosted-service.md#part-446-record-supervisor) | not started |
+| 44.5 | Teardown: stacks and retained resources, DNS, GitHub `hosted` environment, Firebase project, bill check | 44.0, #111 merged | Owner | S | [plan](packages/44-remove-hosted-service.md#part-445-teardown-owner) | in progress (AWS and GitHub done Nov 29, 2026; owner: Namecheap DNS, Firebase project, bill check) |
+| 44.6 | Record: roadmap direction and statuses, moot Backlog entries closed | 44.5 | Supervisor | S | [plan](packages/44-remove-hosted-service.md#part-446-record-supervisor) | done (this PR) |
 
 ### Maintenance fixes
 
@@ -614,8 +617,8 @@ workspaces) stays in the MIT package as a self-hosting option. The decisions
   ([#104](https://github.com/agenticML/agenticml-lite/pull/104); Sonnet coded,
   supervisor reviewed and did the † second review). The first deploy (run
   45992145003) rolled back because the bootstrap stack had not been re-applied;
-  after the re-apply, deploy run 46012459165 succeeded. Still to confirm on the
-  Dec 3 rotation (see the Backlog entry).
+  after the re-apply, deploy run 46012459165 succeeded. The Dec 3 rotation
+  check became moot when the hosted service was removed (package 44).
 
 ### Later (unscheduled)
 
@@ -640,37 +643,19 @@ workspaces) stays in the MIT package as a self-hosting option. The decisions
 - Project-level access (viewers or members limited to some projects).
   Deferred from 2.2; 3.0 workspaces cover the common case (separate teams
   get separate workspaces).
-- Permissions boundary for the hosted stack's roles (moved from the Backlog
-  by package 30, Nov 17, 2026; own package after 3.0). A managed policy
-  `agenticml-hosted-boundary` in `bootstrap.yaml` (allow-list of what the
-  three hosted roles use, including everything the AWS Backup managed
-  policies need for EFS and RDS backups and restores, plus a deny of IAM,
-  Organizations and account actions), required by an
-  `iam:PermissionsBoundary` condition on the CloudFormation role's role
-  writes, and a deny of `cloudformation:CreateChangeSet` with
-  `cloudformation:ImportResourceTypes` in the deploy role. Why later: the
-  owner must apply the bootstrap stack before the next hosted deploy (that
-  deploy fails on the missing export otherwise); if the first boundary
-  deploy rolls back, removing the boundary is denied and the stack ends in
-  `UPDATE_ROLLBACK_FAILED` (ship it as the only change of its deploy); an
-  over-narrow boundary silently breaks scheduled backups (check a backup job
-  and a restore afterwards); and scoping writes by `Project` tag needs an
-  exact action list and is bypassable by tagging another resource (state it
-  in the threat model). Only a reviewed template run through the protected
-  `hosted` workflow can use the role today. Investigator spec with the
-  owner's `simulate-principal-policy` checks: package 30 plan notes.
+- Permissions boundary for the hosted stack's roles: moot, the hosted stacks
+  were removed on Nov 29, 2026 (package 44).
 - Pool Postgres session-lock connections and measure lock latency on RDS
   (moved from the Backlog by package 30). Every session lock opens a new
   connection (about ten round trips on TLS). Pooling changes the
   mutual-exclusion code (reset timeouts per checkout, `pg_advisory_unlock_all`
   before reuse, never reuse a connection whose lock state is unknown) and
-  needs a benchmark that does not run migrations against the hosted
+  needs a benchmark that does not run migrations against a production
   database; do it when the latency is measured as a problem. Package 30.5
   capped transaction connections and documented the per-process ceiling.
 - Self-serve account deletion from Settings (the tail of the former
   "Hosted service monitoring" entry). Until then account deletion is an
-  operator step: `agenticml server accounts delete` (package 30.2) and the
-  runbook section "Deleting an account (privacy request)".
+  operator step: `agenticml server accounts delete` (package 30.2).
 - Built-in TLS for `server serve` (`--tls-cert`, `--tls-key`), so a small
   lab needs no proxy (moved out of package 34, decision D1). The
   dashboard's slow-client defences read raw sockets and must be reworked for
@@ -705,99 +690,44 @@ on Nov 17, 2026; none of the entries below blocked it.
 
 ### Owner steps
 
-- **Release 3.4.0** (owner). Tag `v3.4.0` and PyPI 3.4.0 follow the merge of the
-  release PR ([plan](packages/release-3-4-0.md)).
-  - Where: the GitHub repository (releases, Actions); `release-assets.yml`,
-    `deploy.yml`.
-  - Problem: the GitHub release for `v3.4.0` does not exist yet, and the
-    hosted deploy of the merge commit waits for approval, so the hosted
-    service does not run 3.4.0.
-  - Fix: (1) Publish the GitHub release for `v3.4.0`; `release-assets.yml`
-    attaches `agenticml.yaml`. (2) Approve the `deploy.yml` run that waits for
-    the `hosted` environment.
-  - Done when: the release has `agenticml.yaml` and the hosted service runs
-    the merge commit.
-- **Release 3.3.1** (owner). Tag `v3.3.1` and PyPI 3.3.1 done Nov 23, 2026.
-  - Where: the GitHub repository (releases, Actions); `release-assets.yml`,
-    `deploy.yml`.
-  - Problem: the GitHub release for `v3.3.1` does not exist yet, and the
-    hosted deploy of `4c060b3` (the merge of
-    [#97](https://github.com/agenticML/agenticml-lite/pull/97)) is waiting for
-    approval, so the hosted service does not run 3.3.1.
-  - Fix: (1) Publish the GitHub release for `v3.3.1`; `release-assets.yml`
-    attaches `agenticml.yaml`. (2) Approve the `deploy.yml` run that waits for
-    the `hosted` environment.
-  - Done when: the release has `agenticml.yaml` and the hosted service runs
-    `4c060b3`.
+- **Finish the hosted teardown** (owner).
+  - Where: Namecheap DNS for `agenticml.xyz`; the Firebase console; AWS Cost
+    Explorer.
+  - Problem: `app` still CNAMEs to a deleted load balancer; the Firebase
+    project still holds sign-in accounts.
+  - Fix: remove the `app` CNAME and its certificate-validation CNAME, and keep
+    the apex, `www` and mail records; delete the Firebase project; on Dec 1,
+    2026, check Cost Explorer for ECS, RDS, ELB, EFS or public IPv4 charges.
+    Optional: delete the logs of old `deploy.yml` runs, which printed the admin
+    email list before the fix of Nov 19, 2026 (the repository is public):
+    `gh api -X DELETE repos/agenticML/agenticml-lite/actions/runs/<id>/logs`
+    for each run, or delete the runs in the Actions tab.
+  - Done when: `app.agenticml.xyz` no longer resolves, the Firebase project is
+    gone, and the bill shows no hosted charges; whether the old deploy logs were deleted
+    is recorded here.
+- **Decide on the old agenticml-server leftovers** (owner, optional). Kept by
+  the owner's choice on Nov 29, 2026: S3 `agenticml-frontend` and
+  `agenticml-user-artifacts`, ECR `agenticml/backend`, the `api.agenticml.xyz`
+  certificate, three manual RDS snapshots, log groups
+  `/aws/rds/instance/agenticml-db/postgresql` and `/ecs/agenticml-backend`, the
+  GitHub OIDC provider, and the backend and frontend deploy roles. The account
+  has no budget alert, because the monthly budget went with the bootstrap
+  stack. Fix: decide later whether to delete them, and whether to recreate a
+  budget alert. Done when: decided and recorded here.
+- **Release 3.4.0** (owner). Done: tag `v3.4.0`, PyPI 3.4.0 and the GitHub
+  release with `agenticml.yaml` (Nov 28, 2026). The hosted deploy step became
+  moot when the hosted service was removed (package 44).
+- **Release 3.3.1** (owner). Done: tag `v3.3.1`, PyPI 3.3.1 and the GitHub
+  release with `agenticml.yaml` (Nov 23, 2026). The hosted deploy step became
+  moot when the hosted service was removed (package 44).
 - **Move the admin emails to a secret** (fix
   [admin emails in the deploy log](packages/fix-admin-emails-in-deploy-log.md),
-  Nov 19, 2026). High priority: do it before the next hosted deploy; deploys
-  stop at "Check required variables" until it is done.
-  - Where: repository Settings → Environments → `hosted`; Actions run logs of
-    `deploy.yml`.
-  - Problem: the `HOSTED_ADMIN_EMAILS` variable was printed in every deploy
-    run log, and the repository is public. The fix reads it from an
-    environment secret instead, but the value can only be moved by the owner,
-    and the old run logs still contain the address.
-  - Fix: (1) `gh secret set HOSTED_ADMIN_EMAILS --env hosted` with the same
-    value (it prompts); (2) `gh variable delete HOSTED_ADMIN_EMAILS --env
-    hosted`; (3) approve the next deploy and check that its log shows
-    `ADMIN_EMAILS: ***` and that you still have server admin after signing in
-    again; (4) optional: delete the logs of earlier deploy runs
-    (`gh run list --workflow deploy.yml --limit 200`, then
-    `gh api -X DELETE repos/agenticML/agenticml-lite/actions/runs/<id>/logs`
-    for each, or delete the runs in the Actions tab).
-  - Done when: the variable is gone, a deploy log shows `***` for
-    `ADMIN_EMAILS`, admin sign-in still works, and whether old logs were
-    deleted is recorded here.
-  - Progress: (1) and (2) done Nov 19, 2026 (secret set 14:13 UTC, variable
-    deleted). The fix is merged to `dev`
-    ([#92](https://github.com/agenticML/agenticml-lite/pull/92)). Until `dev`
-    is merged into `main`
-    ([#93](https://github.com/agenticML/agenticml-lite/pull/93)), do not
-    approve or dispatch a deploy from `main`: its old workflow would read the
-    now-empty variable and drop the admin list.
-- **Capacity dashboard and metrics** (package 32, Nov 18, 2026). Do after
-  the 3.1 PR is merged to `dev` and deployed.
-  - Where: `deploy/aws/README.md`, "Capacity dashboard and metrics"; the
-    bootstrap deploy command near the top of that README.
-  - Problem: the `agenticml-hosted` CloudWatch dashboard lives in the
-    bootstrap stack, which only the owner applies (laptop, admin
-    credentials). The hosted deploy turns on `--metrics cloudwatch` but
-    cannot create the dashboard.
-  - Fix: (1) re-apply the bootstrap stack with the existing command;
-    (2) after the next hosted deploy, open CloudWatch → Dashboards →
-    `agenticml-hosted` and check that `Requests`, `Latency` and
-    `DbConnectionsPeak` show data within a few minutes, and the usage
-    totals within 15 minutes; (3) `aws logs tail /ecs/agenticml-hosted
-    --since 15m | grep -i "capacity metrics"` shows no warnings;
-    (4) confirm the three new alarms are in OK (`rds_cpu_credits`,
-    `rds_connections`, `ecs_memory`).
-  - Done when: the dashboard shows the custom metrics and the nine hosted
-    alarms are OK, recorded here.
-- **Turn on autoscaling** (package 33, Nov 19, 2026). After the capacity
-  dashboard step above (same bootstrap re-apply) and the two-task rolling
-  deploy check below.
-  - Where: `deploy/aws/README.md`, "Operations and scaling".
-  - Problem: autoscaling ships off (`MaxTaskCount` 1). The connection
-    budgets per instance class are estimates (micro 64 usable, small 144,
-    medium 300) until checked on the real database.
-  - Fix: (1) `SHOW max_connections;` on the hosted database (ECS Exec);
-    if the usable number is below the estimate for the class, lower the
-    `ConnectionBudget` and `ConnectionsAlarm` mappings in `hosted.yaml`
-    first; (2) for more than 2 tasks, set `DbInstanceClass` to
-    `db.t4g.small` at a quiet time (a few minutes of downtime) and repeat
-    (1); (3) `gh workflow run deploy.yml --ref main -f max_task_count=2`
-    (or 3–4 on small); (4) load test with several sync clients in parallel
-    (for example `scripts/hosted_check.py make-run` from a few machines,
-    or `bench_server.py` on Fargate as in the README) and watch the
-    package 32 dashboard: the service scales out above 60% CPU and back
-    in after load stops, `Rejected` and `Errors5xx` stay near 0, and
-    `DbConnectionsPeak` and RDS `DatabaseConnections` stay under the
-    budget and the alarm.
-  - Done when: a load test scales out and back in with no failed syncs,
-    the real `max_connections` is recorded here, and the mappings match
-    it.
+  Nov 19, 2026).
+  Moot: the hosted service was removed on Nov 29, 2026 (package 44).
+- **Capacity dashboard and metrics** (package 32, Nov 18, 2026).
+  Moot: the hosted service was removed on Nov 29, 2026 (package 44).
+- **Turn on autoscaling** (package 33, Nov 19, 2026).
+  Moot: the hosted service was removed on Nov 29, 2026 (package 44).
 - **First lab install on a private network** (package 34.5, owner; 3.3.0 is on
   PyPI).
   - Where: the lab's server VM; `deploy/private-network/README.md`.
@@ -878,56 +808,14 @@ on Nov 17, 2026; none of the entries below blocked it.
   - Done when: `gh api repos/agenticML/agenticml-lite/environments/pypi`
     shows a `required_reviewers` rule, and `v2.2.0` exists or the decision to
     skip it is recorded here.
-- **Two-task rolling deploy check** (package 24.3, owner). Low priority; not
-  needed for the launch.
-  - Where: `deploy/aws/README.md`, Launch checks 5.1.
-  - Problem: the service has only ever run one steady-state task.
-  - Fix: `gh workflow run deploy.yml --ref main -f desired_count=2` (the
-    default branch is `main`, so this works now; the `healthy_hosts` alarm then
-    uses threshold 2); `aws ecs wait services-stable`; both targets healthy
-    (`aws elbv2 describe-target-health`); sync several runs from two clients
-    or workspaces (mind the 2 GB daily upload limit per free workspace),
-    confirm both tasks served requests (log streams per task),
-    `scripts/hosted_check.py verify <run ids>` PASS, `server verify --deep`
-    over ECS Exec with 0 problems, reload the dashboard a few times (sessions
-    across tasks); then `-f desired_count=1`.
-  - Done when: a sync through two steady tasks verifies with 0 problems and
-    the result is recorded here and on the status page.
+- **Two-task rolling deploy check** (package 24.3, owner).
+  Moot: the hosted service was removed on Nov 29, 2026 (package 44).
 - **On-demand EFS backup refused for the operator session** (package 24.13,
-  Nov 16, 2026). Low priority.
-  - Where: AWS Backup vault `agenticml-hosted`; `scripts/restore_drill/README.md`
-    step 1 option A.
-  - Problem: `aws backup start-backup-job` for the hosted EFS answered
-    AccessDenied for the operator's `aws login` session; restores worked.
-  - Fix (diagnosis): (1) `aws cloudtrail lookup-events --lookup-attributes
-    AttributeKey=EventName,AttributeValue=StartBackupJob --max-results 5`
-    (us-east-2) and read `errorMessage` and `userIdentity`/session policy;
-    (2) retry from the console (AWS Backup → Protected resources → On-demand
-    backup) and with access-key credentials; (3) if both fail, check
-    `iam:PassRole` on `agenticml-hosted-backup` for the caller
-    (`aws iam simulate-principal-policy`), `aws backup describe-region-settings`
-    (EFS opted in), the vault access policy, and whether the same call works
-    for the RDS instance; the EFS file system policy denies only `Client*`
-    actions, so it is not the cause. Then the runbook names the credentials to
-    use, or says on-demand EFS backups are unavailable from an `aws login`
-    session (use the latest scheduled point).
-  - Done when: an on-demand backup of the hosted EFS can be started, or the
-    runbook says which credentials to use.
+  Nov 16, 2026).
+  Moot: the hosted service was removed on Nov 29, 2026 (package 44).
 - **Check Firebase email and password sign-in on the real project** (package
-  18b caveat, Nov 8, 2026; reduced Nov 16). Not release-blocking (Google
-  sign-in, which uses the same token check, works).
-  - Where: `app.agenticml.xyz/login`.
-  - Fix: in a private window, with a fresh mailbox that has no invite:
-    (1) create an account with email and password; expect "check your inbox"
-    and no dashboard; (2) sign in before verifying: refused; (3) click the
-    link, sign in again: dashboard with one personal workspace (sign-in
-    repeats `signInWithEmailAndPassword`, which refreshes the token);
-    (4) wrong password: "Wrong email or password."; (5) "Forgot password"
-    sends a working reset; (6) devtools: no CSP or console errors, nothing in
-    local or session storage. Delete the test Firebase user and workspace
-    afterwards (`server accounts delete`, package 30.2).
-  - Done when: every step passes, or each mismatch is fixed with a test in
-    `testbed/tests/test_server_firebase_dashboard.py`.
+  18b caveat, Nov 8, 2026; reduced Nov 16).
+  Moot: the hosted service was removed on Nov 29, 2026 (package 44).
 - **Check `agenticml server up` on a real tailnet** (package 10b caveat, Nov
   6, 2026). Not release-blocking.
   - Where: `src/agenticml/server/up.py`; `docs/SERVER.md` quick start.
@@ -994,19 +882,8 @@ Nov 28, 2026), by priority:
 Found with the database password rotation fix
 ([plan](packages/fix-db-password-rotation.md), Nov 27, 2026), by priority:
 
-- **Confirm the rotation fix on the Dec 3 rotation.** (Bootstrap re-applied
-  and the fix deployed on Nov 27, 2026, run 46012459165; the RDS log group
-  exists. Only the Dec 3 check is left.)
-  - Where: `deploy/aws/cloudformation/bootstrap.yaml` (CloudFormation role may
-    now manage `/aws/rds/instance/agenticml-hosted/*` log groups), then the
-    hosted deploy of the fix.
-  - Problem: the hosted template now creates the RDS log group; the deploy
-    fails if the bootstrap stack has not granted that first. Until the fix is
-    deployed, the next rotation (Dec 3, 2026) breaks the dashboard again.
-  - Fix: re-apply bootstrap, merge, approve the hosted deploy before Dec 3.
-  - Done when: the RDS log group exists with 30-day retention and the Dec 3
-    rotation causes no 503s (ALB 5xx stays 0; the server log shows
-    `database password refreshed` on the first new connection after it).
+- **Confirm the rotation fix on the Dec 3 rotation.**
+  Moot: the hosted service was removed on Nov 29, 2026 (package 44).
 - **Dashboard: one failed script blanks the whole page.**
   - Where: `src/agenticml/ui/static/app.js` (static `import` of `charts.js`,
     `code.js`, `codediff.js`).
@@ -1094,10 +971,4 @@ blocks a release; listed by priority.
   - Done when: a test with many received runs shows packed refs, and the
     dashboard diff and `server verify` still pass.
 - **Time the lineage lookup on hosted EFS (optional owner check).**
-  - Where: the hosted task, a real workspace repo under the EFS mount.
-  - Problem: the costs in the plan were measured on local NVMe; EFS adds a
-    network round trip per file open.
-  - Fix: time one `git for-each-ref refs/runs/<id>` and one
-    `git diff-tree --root` on a real workspace repo, and record the numbers
-    in the plan's "Performance and limits".
-  - Done when: both timings are recorded there.
+  Moot: the hosted service was removed on Nov 29, 2026 (package 44).
