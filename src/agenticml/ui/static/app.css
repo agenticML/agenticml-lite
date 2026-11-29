@@ -1870,6 +1870,10 @@ th {
   padding: 10px 12px;
   border-radius: var(--r);
 }
+/* A run id from the URL can be one long word. */
+.lineage-notice {
+  overflow-wrap: anywhere;
+}
 /* Snapshot editor contains its own scrolling panes. */
 .code-view {
   display: grid;
@@ -4555,5 +4559,33 @@ body.has-contact #app {
   .contact-fab,
   .contact-panel {
     display: none !important;
+  }
+}
+
+/* Embed mode (?embed=1, set on <html> by embed.js): the host application
+   supplies the navigation, so the top bar and the Contact control are hidden.
+   --topbar-h stays as it is: the focus overlays use it as their own height. */
+[data-embed] .topbar {
+  display: none;
+}
+/* Only on the page: the compare overlay lives on <body> and keeps top: 0. */
+[data-embed] #app .metrics-panel > .toolbar {
+  top: 8px;
+}
+[data-embed] .settings-nav {
+  top: var(--s-4);
+}
+[data-embed] .settings-card {
+  scroll-margin-top: var(--s-4);
+}
+[data-embed] .contact-fab {
+  display: none;
+}
+[data-embed] body.has-contact #app {
+  padding-bottom: var(--s-7);
+}
+@media (max-width: 760px) {
+  [data-embed] body.has-contact #app {
+    padding-bottom: var(--s-6);
   }
 }

@@ -99,6 +99,7 @@ _ROUTES.extend([
     _r("GET", r"/api/account/workspaces", "account", None, "account_workspaces", "account_workspaces"),
     _r("POST", r"/api/account/workspaces", "account", None, "account_workspaces_create", "account_workspaces_create"),
     _r("GET", r"/static/app.js", "account", "read", "static_file", "static_app_js", target="app.js"),
+    _r("GET", r"/static/embed.js", "account", "read", "static_file", "static_embed_js", target="embed.js"),
     _r("GET", r"/static/charts.js", "account", "read", "static_file", "static_charts_js", target="charts.js"),
     _r("GET", r"/static/code.js", "account", "read", "static_file", "static_code_js", target="code.js"),
     _r("GET", r"/static/codediff.js", "account", "read", "static_file", "static_codediff_js", target="codediff.js"),
@@ -212,6 +213,9 @@ def _require_action(handler, route):
 def _dashboard_get(webauth, handler, route, match):
     groups = {key: value for key, value in match.groupdict().items() if key != "slug" and value is not None}
     handler._effective_path = route.target.format(**groups) if route.target else "/"
+    # Only the workspace's own dashboard page may be framed (never /admin/);
+    # the flag comes from the matched route, not from the request.
+    handler._frameable_document = route.name == "workspace_page"
     handler._get()
 
 

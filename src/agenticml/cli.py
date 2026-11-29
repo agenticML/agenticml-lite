@@ -662,6 +662,21 @@ def _blog_url_from_args(args):
     return normalize_blog_url(raw)
 
 
+def _frame_ancestors_from_args(args):
+    """Origins from ``--frame-ancestors`` (repeatable) or the environment.
+
+    When the flag is given at least once the environment is ignored, so
+    ``--frame-ancestors ''`` means unset. Anything but a plain web origin
+    raises ValueError.
+    """
+    from .server.webauth import normalize_frame_ancestors
+
+    values = getattr(args, "frame_ancestors", None)
+    if values is None:
+        values = re.split(r"[\s,]+", os.environ.get("AGENTICML_SERVER_FRAME_ANCESTORS", ""))
+    return normalize_frame_ancestors(values)
+
+
 def _contact_email_from_args(args):
     """The ``--contact-email`` value (flag wins over the environment), checked early.
 
@@ -747,6 +762,9 @@ def cmd_server_serve(args):
         blog_url = _blog_url_from_args(args)
         if blog_url:
             extra["blog_url"] = blog_url
+        frame_ancestors = _frame_ancestors_from_args(args)
+        if frame_ancestors:
+            extra["frame_ancestors"] = frame_ancestors
         contact_email = _contact_email_from_args(args)
         if contact_email is not None:
             extra["contact_email"] = contact_email
@@ -2190,6 +2208,11 @@ def main(argv=None):
                          help="https:// URL of the blog shown on the Firebase sign-in page (its "
                               "newest post and a Blog link); unset shows nothing "
                               "(default: AGENTICML_SERVER_BLOG_URL)")
+    p_serve.add_argument("--frame-ancestors", action="append", default=None, metavar="ORIGIN",
+                         help="Web origin (https://host[:port], or http:// for localhost) that may "
+                              "show the dashboard page of a workspace in a frame; repeatable. Unset "
+                              "allows no framing (default: AGENTICML_SERVER_FRAME_ANCESTORS, origins "
+                              "separated by spaces or commas)")
     p_serve.add_argument("--contact-email", default=None, metavar="ADDRESS|off",
                          help="Address the dashboard's Contact us button writes to; unset shows a "
                               "Feedback button that writes to the agenticml-lite team, off shows "

@@ -1,8 +1,9 @@
-# Package 43: Remove the hosted service
+# Package 44: Remove the hosted service
 
 Status: in progress (first plan Nov 29, 2026, built in draft
 [#111](https://github.com/agenticML/agenticml-lite/pull/111); rescoped the
 same day to full removal; see "Rescope" below).
+Renumbered from 43 on Nov 29, 2026, because the dashboard embed package (#110) took 43.
 
 ## Goal
 
@@ -64,21 +65,21 @@ it. Decisions, taken by the supervisor with the recommended option:
   `IGNORED_HOSTS`, since no page links to it any more.
 - **R6. Owner steps get short.** No retire date, no sign-up switch, no blog
   date. If `/admin` shows real accounts (not the owner's or tests), the owner
-  emails them first (wording in Part 43.0). Then the PR merges and the owner
-  deletes the stacks and data (43.5). All data is deleted; no copy is kept.
+  emails them first (wording in Part 44.0). Then the PR merges and the owner
+  deletes the stacks and data (44.5). All data is deleted; no copy is kept.
 
 ## Order
 
-1. **43.0 (owner):** check `/admin` for real users, email them if any.
-2. **43.1–43.4 (Sonnet):** the repo removal on #111. Merge to `main`; Pages
+1. **44.0 (owner):** check `/admin` for real users, email them if any.
+2. **44.1–44.4 (Sonnet):** the repo removal on #111. Merge to `main`; Pages
    deploys the docs-only site.
-3. **43.5 (owner):** AWS, DNS, GitHub and Firebase teardown.
-4. **43.6 (supervisor):** roadmap and memory record, small docs-only PR.
+3. **44.5 (owner):** AWS, DNS, GitHub and Firebase teardown.
+4. **44.6 (supervisor):** roadmap and memory record, small docs-only PR.
 
 The order of 2 and 3 doesn't matter for users (the site no longer links to
 the app), but merging first means the site never mentions a dead app.
 
-## Part 43.0: before the teardown (owner)
+## Part 44.0: before the teardown (owner)
 
 1. In the dashboard's `/admin`, list accounts and workspaces with runs or
    stored bytes, and note any that aren't the owner's or test accounts.
@@ -90,7 +91,7 @@ the app), but merging first means the site never mentions a dead app.
    > (https://agenticml.xyz/server/) or deploy one in your AWS account
    > (https://agenticml.xyz/server/deploy-on-aws/). Reply with any questions.
 
-## Part 43.1: delete the service files (Sonnet)
+## Part 44.1: delete the service files (Sonnet)
 
 - `git rm -r deploy/aws scripts/restore_drill docs/HOSTED.md
   scripts/hosted_check.py scripts/hosted_smoke.sh`, and their tests (R2).
@@ -114,7 +115,7 @@ the app), but merging first means the site never mentions a dead app.
 - `src/`: fix comments and docstrings that point at deleted files (R1). No
   code change; if one seems needed, stop and report.
 
-## Part 43.2: site pages (Sonnet)
+## Part 44.2: site pages (Sonnet)
 
 - Delete `website/src/content/docs/hosted/` (just `index.md` now),
   `website/src/content/docs/legal/` and `blog/hosted-retired.md`.
@@ -134,13 +135,13 @@ the app), but merging first means the site never mentions a dead app.
 - `index.mdx`, `Cta.astro`, `SocialIcons.astro` stay as built in 4890361;
   check their text and comments for leftovers.
 
-## Part 43.3: site checks (Sonnet)
+## Part 44.3: site checks (Sonnet)
 
 - `website/scripts/overflow-check.mjs`: the no-app-links check now allows no
   page at all. Its redirect check covers all eight redirects, landing on
   `/server/`. Keep the 375px and 1280px overflow checks.
 
-## Part 43.4: README, docs and facts tests (Sonnet)
+## Part 44.4: README, docs and facts tests (Sonnet)
 
 - `README.md`, `docs/SERVER.md`, `docs/THREAT_MODEL.md` and any other
   current doc outside `docs/plans/`: remove our service, `app.agenticml.xyz`,
@@ -156,7 +157,7 @@ the app), but merging first means the site never mentions a dead app.
   no site page contains "hosted service" (case-insensitive). Drop asserts on
   deleted files; the contact-address test reads a kept file or goes away.
 
-## Part 43.5: teardown (owner)
+## Part 44.5: teardown (owner)
 
 Delete in us-east-2, after #111 is merged. The old runbook is in git history
 (`git show 4890361:deploy/aws/README.md`, section "Teardown").
@@ -179,13 +180,13 @@ Delete in us-east-2, after #111 is merged. The old runbook is in git history
 7. Two days later, Cost Explorer shows no ECS, RDS, ELB, EFS or public IPv4
    charges for the project tag.
 
-## Part 43.6: record (supervisor)
+## Part 44.6: record (supervisor)
 
 Docs-only PR to `main`:
 
-- Roadmap: Product direction drops the hosted half; package 43 rows done;
+- Roadmap: Product direction drops the hosted half; package 44 rows done;
   close the Backlog entries that only concern our service, one line each
-  ("Moot: the hosted service was removed (package 43)"). Mark package 42's
+  ("Moot: the hosted service was removed (package 44)"). Mark package 42's
   rows done (#109 is merged).
 - Memory: update "Product direction" and the hosted progress notes.
 
@@ -237,5 +238,5 @@ service.
 
 - #111 is merged to `main`, Pages deploys, and the site has no hosted pages
   or mentions; the redirects work.
-- 43.5 is done and the bill shows no hosted resources.
-- 43.6 is merged.
+- 44.5 is done and the bill shows no hosted resources.
+- 44.6 is merged.

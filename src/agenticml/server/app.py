@@ -30,7 +30,7 @@ from .audit import AuditLog
 from .stats import STATS_REFRESH, StatsRefresher
 from .capacity import FINAL_JOIN, MODE_MESSAGE, MetricsPublisher, RequestMetrics, cloudwatch_client
 from .capacity import logger as capacity_logger
-from .webauth import IDENTITY_PRESETS, WebAuth
+from .webauth import IDENTITY_PRESETS, WebAuth, normalize_frame_ancestors
 
 logger = logging.getLogger("agenticml.server")
 ATOMIC_BODY_LIMIT = 16 * 1024 * 1024
@@ -271,11 +271,12 @@ class IngestServer(DashboardServer):
                  firebase=None, cert_source=None, plans=None, open_signup=False,
                  min_client_version=None, admin_emails=frozenset(), legal_base_url=None,
                  oidc=None, signup_email_domains=frozenset(), contact_email=None,
-                 blog_url=None):
+                 blog_url=None, frame_ancestors=()):
         from .clientwindow import parse_min_client
         from .firebase import require_open_signup
         from .ingest import IngestHandler
 
+        frame_ancestors = normalize_frame_ancestors(frame_ancestors)
         require_open_signup(open_signup, firebase, plans, oidc)
         self.min_client = parse_min_client(min_client_version)
         self.request_metrics = RequestMetrics()
@@ -323,6 +324,7 @@ class IngestServer(DashboardServer):
         super().__init__(
             store_root(self.data_dir, default['id']) if default else self.data_dir / 'workspaces' / 'unavailable', host, port, read_only=False,
             handler_class=IngestHandler, auth=self.web, public_url=public_url,
+            frame_ancestors=frame_ancestors,
         )
         base = public_url or f"http://{_browser_host(self.server_address[0])}:{self.server_address[1]}"
         self.web.arm_setup(base)
@@ -518,7 +520,7 @@ def make_server(data, host="127.0.0.1", port=8080, public_url=None, env_key=None
                 firebase=None, cert_source=None, plans=None, open_signup=False, objects=None,
                 min_client_version=None, admin_emails=frozenset(), legal_base_url=None,
                 db_connections=None, oidc=None, signup_email_domains=frozenset(),
-                contact_email=None, blog_url=None):
+                contact_email=None, blog_url=None, frame_ancestors=()):
     """Prepare and lock the data directory; port=0 chooses a free port."""
     from .firebase import require_open_signup
     from .limits import Plans
@@ -582,7 +584,8 @@ def make_server(data, host="127.0.0.1", port=8080, public_url=None, env_key=None
                      open_signup=open_signup, min_client_version=min_client_version,
                      admin_emails=admin_emails, legal_base_url=legal_base_url,
                      oidc=oidc, signup_email_domains=signup_email_domains,
-                     contact_email=contact_email, blog_url=blog_url)
+                     contact_email=contact_email, blog_url=blog_url,
+                     frame_ancestors=frame_ancestors)
         server.objects = backend
         server._server_lock = handle
         for workspace in server.workspaces.list():
@@ -605,7 +608,7 @@ def serve(data=None, host="127.0.0.1", port=8080, public_url=None, on_ready=None
           min_client_version=None, admin_emails=frozenset(), legal_base_url=None,
           stats_interval=STATS_REFRESH, metrics=None, db_connections=None,
           oidc=None, signup_email_domains=frozenset(), contact_email=None,
-          blog_url=None):
+          blog_url=None, frame_ancestors=()):
     """Run until interrupted, with an optional environment admin key."""
     if metrics not in (None, "off", "cloudwatch"):
         raise ValueError(MODE_MESSAGE)
@@ -637,6 +640,8 @@ def serve(data=None, host="127.0.0.1", port=8080, public_url=None, on_ready=None
         extra["contact_email"] = contact_email
     if blog_url is not None:
         extra["blog_url"] = blog_url
+    if frame_ancestors:
+        extra["frame_ancestors"] = tuple(frame_ancestors)
     if db_connections is not None:
         extra["db_connections"] = db_connections
     if oidc is not None:

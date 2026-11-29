@@ -1,6 +1,6 @@
 // Checks every built page for horizontal overflow at 375px, light and dark.
 // Also checks that no built page links to app.agenticml.xyz and that the eight
-// old /hosted/* and /legal/* pages redirect to /server/ (package 43).
+// old /hosted/* and /legal/* pages redirect to /server/ (package 44).
 // Also checks the Contact us button (package 37.1): every page has it, and on
 // the home page and the Python SDK guide the open panel causes no overflow in
 // either theme and its mailto: link carries the address and the page title.
@@ -357,7 +357,7 @@ async function checkLandingReducedMotion(browser, origin) {
 }
 
 // No page names app.agenticml.xyz, and the old hosted and legal pages redirect
-// to /server/ (package 43).
+// to /server/ (package 44).
 async function htmlFiles(dir) {
 	const found = [];
 	for (const entry of await readdir(dir, { withFileTypes: true })) {
