@@ -480,6 +480,30 @@ def test_import_guide_names_every_source_and_option(capsys):
         assert f'`{source}`' in reference, f'reference/configuration.md: source {source!r} not named'
 
 
+# The landing page (package 42) uses copies of the README images: Astro cannot
+# reach docs/assets/, and the README links to the originals, so they stay there.
+LANDING_COPIES = {
+    'website/src/assets/landing/dashboard.png': 'docs/assets/dashboard.png',
+    'website/src/assets/landing/demo.gif': 'docs/assets/demo.gif',
+    'website/public/social-preview.png': 'docs/assets/social-preview.png',
+}
+
+
+def test_landing_images_match_the_readme_images():
+    """Protects the landing page from showing a stale screenshot: its copies of
+    the README images must be byte-identical to docs/assets/. After
+    scripts/make_readme_images.py regenerates the originals, copy them again."""
+    stale = [
+        f'{copy} differs from {original}'
+        for copy, original in LANDING_COPIES.items()
+        if (ROOT / copy).read_bytes() != (ROOT / original).read_bytes()
+    ]
+    assert not stale, (
+        f'{stale}. scripts/make_readme_images.py regenerated docs/assets/: copy the new images '
+        'to website/src/assets/landing/ and website/public/social-preview.png (package 42)'
+    )
+
+
 def _table_row_naming(text, *needles):
     """A Markdown table row that contains every needle, or None."""
     for line in text.split('\n'):
