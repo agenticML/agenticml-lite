@@ -539,6 +539,13 @@
     }
   });
 
+  // A link to /login#signup (the landing page's Sign up button) opens the
+  // Sign up tab. The hash stays in the address bar. The invite page keeps its
+  // own fragment handling above.
+  if (location.pathname !== "/invite" && location.hash === "#signup" && !tabSignUp.hidden) {
+    setMode("signup");
+  }
+
   bindTabs();
   start();
 })();

@@ -1,7 +1,12 @@
 ---
-// The configured social icons (GitHub) plus a visible "Sign in" text link to
-// the hosted service. Starlight shows these in the header on wide screens and
-// in the mobile menu footer on narrow ones.
+// A "Docs" text link, the configured social icons (GitHub) and a visible
+// "Sign in" text link to the hosted service. Starlight shows these in the
+// header on wide screens and in the mobile menu footer on narrow ones.
+//
+// "Docs" is here and not next to the Blog link because starlight-blog renders
+// Blog by overriding ThemeSelect, and a second override of that component
+// would clash with the plugin. "Docs" goes to the quickstart, not to /, which
+// is the product landing page (package 42.2).
 //
 // The icons are rendered here, with the same markup as Starlight's default
 // SocialIcons, so the RSS icon that starlight-blog adds on its own can be left
@@ -13,6 +18,7 @@ import { Icon } from '@astrojs/starlight/components';
 const links = (config.social || []).filter(({ icon }) => icon !== 'rss');
 ---
 
+<a href="/getting-started/quickstart/" class="header-link">Docs</a>
 {
 	links.map(({ label, href, icon }) => (
 		<a {href} rel="me" class="sl-flex social-link">
@@ -21,7 +27,7 @@ const links = (config.social || []).filter(({ icon }) => icon !== 'rss');
 		</a>
 	))
 }
-<a href="https://app.agenticml.xyz" class="sign-in">Sign in</a>
+<a href="https://app.agenticml.xyz" class="header-link">Sign in</a>
 
 <style>
 	@layer starlight.core {
@@ -34,14 +40,14 @@ const links = (config.social || []).filter(({ icon }) => icon !== 'rss');
 			color: var(--sl-color-white);
 		}
 	}
-	.sign-in {
+	.header-link {
 		color: var(--sl-color-text-accent);
 		font-size: var(--sl-text-sm);
 		font-weight: 600;
 		text-decoration: none;
 		white-space: nowrap;
 	}
-	.sign-in:hover {
+	.header-link:hover {
 		color: var(--sl-color-white);
 	}
 </style>
