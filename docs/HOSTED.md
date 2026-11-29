@@ -1,5 +1,7 @@
 # Operating the Hosted Service
 
+> **Retired.** The hosted service at app.agenticml.xyz was retired on December 8, 2026. This is kept as a reference for running hosted mode. Our stacks no longer exist, and `deploy.yml` was removed (restore it from git history to deploy again).
+
 This document describes the operational architecture, deployment procedures, customer workspace management, and incident response for the AgenticML hosted service (`app.agenticml.xyz`).
 
 Detailed step-by-step commands are maintained in the operator runbook at [deploy/aws/README.md](../deploy/aws/README.md).
@@ -44,7 +46,7 @@ The hosted service runs the standard `agenticml-lite` server image across multip
 
 ## Deployments and updates
 
-Deploys are automated through GitHub Actions ([.github/workflows/deploy.yml](../.github/workflows/deploy.yml)) using AWS IAM OpenID Connect (OIDC) roles with required reviewer approvals:
+Deploys are automated through GitHub Actions (`.github/workflows/deploy.yml`, removed; see the note at the top) using AWS IAM OpenID Connect (OIDC) roles with required reviewer approvals:
 
 1. **Image build and push**: The Dockerfile at [deploy/aws/Dockerfile](../deploy/aws/Dockerfile) builds an image containing `agenticml-lite[hosted]` pinned to the target commit. The workflow builds it for `linux/arm64` under QEMU and pushes it to private Amazon ECR with the immutable tag `<commit sha>-arm64`.
 2. **Rolling CloudFormation deployment**: The deploy workflow deploys the hosted CloudFormation stack with the new image tag. CloudFormation registers the task definition revision and triggers a rolling service update (`minimumHealthyPercent=100`, `maximumPercent=200`, so the new task starts before the old one stops and a single task deploys without downtime); the ECS deployment circuit breaker automatically rolls back if a bad image fails to start.

@@ -33,9 +33,9 @@ def _gb(num_bytes):
 
 
 def test_free_plan_numbers_match_limits_json():
-    """Protects the hosted pages from quoting free-plan limits that
-    deploy/aws/limits.json no longer has (storage, daily upload, requests per
-    minute, people, free workspaces per account)."""
+    """Protects the Releases page and the legal pages from quoting free-plan
+    limits that deploy/aws/limits.json no longer has (storage, daily upload,
+    requests per minute, people, free workspaces per account)."""
     plan = LIMITS['plans'][LIMITS['default_plan']]
     storage = _gb(plan['storage_bytes'])
     upload = _gb(plan['upload_bytes_per_day'])
@@ -44,25 +44,6 @@ def test_free_plan_numbers_match_limits_json():
     workspaces = LIMITS['free_workspaces_per_account']
 
     expected = {
-        'hosted/index.md': [
-            rf'\| Teams \|.*up to {people} people on the free plan',
-            rf'\| Storage \| {storage} GB of ',
-            rf'\| Uploads \| {upload} GB per UTC day',
-            rf'\| Requests \| {rpm} per minute per workspace',
-            rf'\| People \| {people} \(members plus pending invites\)',
-            rf'\| Free workspaces \| {workspaces} per account',
-        ],
-        'hosted/quickstart.md': [
-            rf'of {storage}\.0 GB used',
-            rf'the {upload} GB daily upload limit',
-            rf'\(\d+ of {people}\)',
-            rf'over {rpm} requests a minute',
-        ],
-        'hosted/workspaces.md': [
-            rf'has up to {people} people',
-            rf'\(\d+ of {people}\)',
-            rf'how many of the {people} are used',
-        ],
         'releases.md': [
             rf'{storage} GB storage, {upload} GB uploads per UTC day, '
             rf'{rpm} requests per minute per workspace, {people} people '
@@ -89,15 +70,11 @@ def test_free_plan_numbers_match_limits_json():
 
 
 def test_minimum_client_matches_default_min_client():
-    """Protects the hosted quickstart and the Releases page from naming a
+    """Protects the server pages and the Releases page from naming a
     minimum client version other than DEFAULT_MIN_CLIENT in
     src/agenticml/server/clientwindow.py."""
     version = re.escape(DEFAULT_MIN_CLIENT)
     expected = {
-        'hosted/quickstart.md': [
-            rf'needs client {version} or newer',
-            rf'needs agenticml-lite >= {version}',
-        ],
         'releases.md': [rf'requires client version {version} or newer'],
         'server/install.md': [rf'`AGENTICML_SERVER_MIN_CLIENT_VERSION` \| `{version}` \|'],
         'server/upgrade.md': [rf'`--min-client-version` \(default {version}\)'],
@@ -189,9 +166,9 @@ def test_releases_page_names_the_package_version():
     assert match, 'no version in pyproject.toml'
     version = match.group(1)
     text = _text('releases.md')
-    rows = re.findall(r'^\| (?:Local tracking only|Self-hosted server|Hosted service) \| (\S+) from PyPI \|',
+    rows = re.findall(r'^\| (?:Local tracking only|Self-hosted server) \| (\S+) from PyPI \|',
                       text, re.MULTILINE)
-    assert len(rows) == 3, rows
+    assert len(rows) == 2, rows
     assert set(rows) == {version}, f'table names {rows}, package is {version}'
     section = re.search(rf'^## {re.escape(version)}\n\n(\*\*Status:\*\*[^\n]*)', text, re.MULTILINE)
     assert section, f'no "## {version}" section with a status line'
@@ -326,46 +303,12 @@ def test_contact_address_is_the_same_everywhere():
     assert hosted['Parameters']['ContactEmail']['Default'] == address
 
 
-def test_hosted_keys_page_has_the_key_facts():
-    """Protects readers of the hosted sign-in and sync keys page: the
-    variables, the credentials file, the login and whoami commands, the web
-    session limits (from agenticml.server.webauth) and the key name length
-    limit (from agenticml.server.keys) must be on it and match the code, and
-    no key goes on a command line."""
-    from agenticml.server.keys import _NAME
-    from agenticml.server.webauth import SESSION_IDLE, SESSION_MAX_AGE
-
-    page = 'hosted/keys.md'
-    text = _text(page)
-    needles = [
-        'AGENTICML_API_KEY', 'AGENTICML_HOST', 'AGENTICML_CONFIG_DIR',
-        'credentials.json', 'agenticml login --host https://app.agenticml.xyz',
-        'agenticml whoami',
-    ]
-    missing = [needle for needle in needles if needle not in text]
-    assert not missing, f'{page} does not mention {missing}'
-
-    assert SESSION_IDLE % 3600 == 0, f'SESSION_IDLE={SESSION_IDLE} is not a whole number of hours; update this test'
-    assert SESSION_MAX_AGE % 86400 == 0, f'SESSION_MAX_AGE={SESSION_MAX_AGE} is not a whole number of days; update this test'
-    idle = f'{SESSION_IDLE // 3600} hours'
-    max_age = f'{SESSION_MAX_AGE // 86400} days'
-    assert idle in text, f'{page} does not state the web session idle limit "{idle}" (SESSION_IDLE)'
-    assert max_age in text, f'{page} does not state the web session maximum age "{max_age}" (SESSION_MAX_AGE)'
-
-    parsed = re.search(r'\{1,(\d+)\}', _NAME.pattern)
-    assert parsed, f'cannot read the maximum length from _NAME.pattern {_NAME.pattern!r}; update this test'
-    length = f'up to {int(parsed.group(1))} characters'
-    assert length in text, f'{page} does not state the key name length limit "{length}" (_NAME in server/keys.py)'
-
-    assert not _login_key_examples(text), _login_key_examples(text)
-
-
 # The docs site moved to https://agenticml.xyz/ (root path, package 38). The old
 # github.io URL may stay only where it is history (docs/plans, blog posts such
-# as the one announcing the move), the hosted monitor's ignored hosts, and tests.
+# as the one announcing the move), the site monitor's ignored hosts, and tests.
 OLD_DOCS_URL = 'agenticml.github.io/agenticml-lite'
 OLD_DOCS_URL_ALLOWED = ('docs/plans/', 'website/src/content/docs/blog/',
-                        'scripts/monitor_hosted.py', 'tests/')
+                        'scripts/monitor_site.py', 'tests/')
 SKIPPED_DIRS = {'node_modules', 'dist', '.venv', '.git', '__pycache__', '.pytest_cache',
                 '.mypy_cache', '.ruff_cache', '.astro'}
 
@@ -387,7 +330,7 @@ def _repo_text_files():
 def test_no_old_github_pages_docs_url():
     """Protects readers from the old docs address: no file outside
     docs/plans/, the blog posts (dated history, e.g. the one announcing the
-    move), scripts/monitor_hosted.py and tests/ may link to
+    move), scripts/monitor_site.py and tests/ may link to
     agenticml.github.io/agenticml-lite; the docs are at https://agenticml.xyz/."""
     bad = [
         str(path.relative_to(ROOT))
@@ -502,3 +445,37 @@ def test_landing_images_match_the_readme_images():
         f'{stale}. scripts/make_readme_images.py regenerated docs/assets/: copy the new images '
         'to website/src/assets/landing/ and website/public/social-preview.png (package 42)'
     )
+
+
+# Pages that may still name the retired hosted service (package 43): its
+# retirement page, the legal pages as they applied, dated blog posts and the
+# release notes. Nothing else on the site or in the README may link to it.
+RETIRED_HOST = 'app.agenticml.xyz'
+RETIRED_HOST_ALLOWED = (
+    'website/src/content/docs/hosted/index.md',
+    'website/src/content/docs/legal/',
+    'website/src/content/docs/blog/',
+    'website/src/content/docs/releases.md',
+    'README.md',
+)
+
+
+def test_no_live_links_to_retired_hosted_service():
+    """Protects readers from links to the retired hosted service
+    (app.agenticml.xyz): only the retirement page, the legal pages, the blog,
+    the release notes and the README may name it. Fails if the site sources
+    are not found."""
+    paths = [p for p in sorted((ROOT / 'website/src').rglob('*')) if p.is_file()]
+    assert paths, 'no files found under website/src'
+    bad = []
+    for path in paths:
+        relative = path.relative_to(ROOT).as_posix()
+        if relative.startswith(RETIRED_HOST_ALLOWED):
+            continue
+        try:
+            text = path.read_text(encoding='utf-8')
+        except UnicodeDecodeError:
+            continue
+        if RETIRED_HOST in text:
+            bad.append(relative)
+    assert not bad, f'{RETIRED_HOST} is named in {bad}; the hosted service was retired'

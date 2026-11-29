@@ -1,6 +1,8 @@
 // Checks every built page for horizontal overflow at 375px, light and dark.
-// Also checks that the home page and the Python SDK guide carry the banner
-// text and a link to the hosted sign-in (package 29.8).
+// Also checks that no built page links to the retired hosted service
+// (https://app.agenticml.xyz), except /hosted/, /legal/*, /blog/* and
+// /releases/, and that the four old /hosted/* pages redirect to /hosted/
+// (package 43).
 // Also checks the Contact us button (package 37.1): every page has it, and on
 // the home page and the Python SDK guide the open panel causes no overflow in
 // either theme and its mailto: link carries the address and the page title.
@@ -11,7 +13,7 @@
 // header and the mobile menu show no RSS icon (a link to the raw XML), while
 // the page <head> keeps the RSS alternate link for feed readers.
 //
-// Also checks the landing page / (package 42.4): the hero's Sign up link, the
+// Also checks the landing page / (package 42.4): the hero's Get started link, the
 // Docs header link (wide header; mobile menu on a docs page), the blog cards and their
 // links, alt text and size on every image in the page, no horizontal overflow
 // at 1280px in either theme, that the hero's "Watch the demo" button (a
@@ -36,12 +38,15 @@ const SITE_ORIGIN = 'https://agenticml.xyz';
 const WIDTH = 375;
 const HEIGHT = 812;
 const THEMES = ['light', 'dark'];
-const BANNER_TEXT = 'Hosted service in public preview.';
-const SIGN_IN_URL = 'https://app.agenticml.xyz';
-const BANNER_PAGES = [`${BASE}/`, `${BASE}/guides/python-sdk/`];
+const RETIRED_APP_URL = /href="https?:\/\/app\.agenticml\.xyz[^"]*"/;
+// Built pages (paths relative to dist/) that may still link to the retired
+// hosted service: its retirement page, the legal pages, the blog and the release notes.
+const RETIRED_APP_ALLOWED = [/^hosted\/index\.html$/, /^legal\//, /^blog\//, /^releases\/index\.html$/];
+const REDIRECTED_PAGES = ['quickstart', 'keys', 'workspaces', 'status'];
+const SAMPLE_PAGES = [`${BASE}/`, `${BASE}/guides/python-sdk/`];
 const RSS_PAGES = [`${BASE}/`, `${BASE}/blog/`];
 const CONTACT_EMAIL = 'contact@agenticml.xyz';
-const CONTACT_PAGES = [...BANNER_PAGES, `${BASE}/404.html`];
+const CONTACT_PAGES = [...SAMPLE_PAGES, `${BASE}/404.html`];
 
 const TYPES = {
 	'.html': 'text/html; charset=utf-8',
@@ -227,7 +232,6 @@ async function checkRssLinks(page, path) {
 
 const LANDING = `${BASE}/`;
 const WIDE = 1280;
-const SIGN_UP_URL = 'https://app.agenticml.xyz/login#signup';
 const DOCS_LINK = '/getting-started/quickstart/';
 
 // The landing page at one width and theme. `origin` is the local server.
@@ -244,7 +248,7 @@ async function checkLandingAt(browser, origin, width, theme) {
 		await page.goto(origin + LANDING, { waitUntil: 'load' });
 		const result = await page.evaluate(() => ({
 			scrollWidth: document.documentElement.scrollWidth,
-			signUp: [...document.querySelectorAll('.hero .actions a')].find((a) => a.textContent.trim() === 'Sign up free')?.getAttribute('href'),
+			getStarted: [...document.querySelectorAll('.hero .actions a')].find((a) => a.textContent.trim() === 'Get started')?.getAttribute('href'),
 			docs: [...document.querySelectorAll('header .social-icons a.header-link')].filter((a) => a.textContent.trim() === 'Docs').map((a) => a.getAttribute('href')),
 			posts: [...document.querySelectorAll('.blog-teaser .post a.post-title')].map((a) => a.getAttribute('href')),
 			images: [...document.querySelectorAll('.main-frame img')].map((img) => ({
@@ -257,7 +261,7 @@ async function checkLandingAt(browser, origin, width, theme) {
 			})),
 		}));
 		if (result.scrollWidth > width) problems.push(`${label}: scrollWidth ${result.scrollWidth} > ${width}`);
-		if (result.signUp !== SIGN_UP_URL) problems.push(`${label}: hero Sign up link is "${result.signUp}", expected ${SIGN_UP_URL}`);
+		if (result.getStarted !== DOCS_LINK) problems.push(`${label}: hero Get started link is "${result.getStarted}", expected ${DOCS_LINK}`);
 		if (width >= WIDE) {
 			// The header shows the links from 50rem up; below that they are in the mobile menu.
 			if (result.docs.length !== 1 || result.docs[0] !== DOCS_LINK) {
@@ -353,6 +357,39 @@ async function checkLandingReducedMotion(browser, origin) {
 	}
 }
 
+// The hosted service was retired (package 43): only a few pages may still link
+// to it, and its old sub-pages redirect to /hosted/.
+async function htmlFiles(dir) {
+	const found = [];
+	for (const entry of await readdir(dir, { withFileTypes: true })) {
+		const path = join(dir, entry.name);
+		if (entry.isDirectory()) found.push(...(await htmlFiles(path)));
+		else if (entry.name.endsWith('.html')) found.push(path);
+	}
+	return found;
+}
+
+async function checkNoRetiredAppLinks() {
+	const files = await htmlFiles(DIST);
+	if (files.length === 0) problems.push('no built pages found in dist/');
+	for (const file of files) {
+		const rel = file.slice(DIST.length + 1).split(sep).join('/');
+		if (RETIRED_APP_ALLOWED.some((pattern) => pattern.test(rel))) continue;
+		const match = RETIRED_APP_URL.exec(await readFile(file, 'utf8'));
+		if (match) problems.push(`${rel}: links to the retired hosted service (${match[0]})`);
+	}
+	for (const name of REDIRECTED_PAGES) {
+		let html;
+		try {
+			html = await readFile(join(DIST, 'hosted', name, 'index.html'), 'utf8');
+		} catch {
+			problems.push(`hosted/${name}/index.html: redirect page missing from dist/`);
+			continue;
+		}
+		if (!/http-equiv="refresh"[^>]*url=\/hosted\//.test(html)) problems.push(`hosted/${name}/index.html: does not redirect to /hosted/`);
+	}
+}
+
 const server = await startServer();
 const origin = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch();
@@ -365,6 +402,7 @@ try {
 	if (paths.length <= 1) fail('no pages found in dist/sitemap-*.xml');
 	pageCount = paths.length;
 	await checkBlog(paths);
+	await checkNoRetiredAppLinks();
 	if (!paths.includes(LANDING)) problems.push(`${LANDING}: landing page missing from the sitemap`);
 	for (const theme of THEMES) {
 		for (const width of [WIDTH, WIDE]) await checkLandingAt(browser, origin, width, theme);
@@ -402,17 +440,6 @@ try {
 			}
 			if (theme === THEMES[0] && RSS_PAGES.includes(path)) await checkRssLinks(page, path);
 			if (CONTACT_PAGES.includes(path)) await checkContactPanel(page, path, theme);
-			if (theme === THEMES[0] && BANNER_PAGES.includes(path)) {
-				const banner = await page.evaluate(
-					([text, url]) => ({
-						text: document.body.innerText.includes(text),
-						link: [...document.querySelectorAll('a[href]')].some((a) => a.href === url || a.href === `${url}/`),
-					}),
-					[BANNER_TEXT, SIGN_IN_URL],
-				);
-				if (!banner.text) problems.push(`${path}: banner text "${BANNER_TEXT}" missing`);
-				if (!banner.link) problems.push(`${path}: link to ${SIGN_IN_URL} missing`);
-			}
 		}
 		await context.close();
 	}

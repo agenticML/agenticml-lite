@@ -3,6 +3,10 @@ title: Terms of Service
 description: Terms governing the use of the agenticml-lite hosted preview service.
 ---
 
+:::note[The hosted service was retired]
+The hosted service was retired on December 8, 2026. These terms applied while it ran. Service data is deleted by December 15, 2026. See [Hosted service (retired)](/hosted/).
+:::
+
 Last updated: Nov 15, 2026
 
 Welcome to the agenticml-lite hosted service (`https://app.agenticml.xyz`), operated by the agenticML project ("agenticML", "we", "us", or "our").

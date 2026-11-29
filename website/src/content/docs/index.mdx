@@ -1,6 +1,6 @@
 ---
 title: Experiment tracking that starts on your laptop
-description: Log training runs as plain files, compare them in a local dashboard, and share them on the hosted service or your own server. MIT licensed.
+description: Log training runs as plain files, compare them in a local dashboard, and share them with your team on your own server. MIT licensed.
 template: splash
 head:
   - tag: meta
@@ -12,13 +12,13 @@ head:
       name: twitter:image
       content: https://agenticml.xyz/social-preview.png
 hero:
-  tagline: Log every training run as plain files, compare runs side by side in a local dashboard, and share them with your team on the hosted service or your own server. Open source, MIT licensed.
+  tagline: Log every training run as plain files, compare runs side by side in a local dashboard, and share them with your team on your own server. Open source, MIT licensed.
   actions:
-    - text: Sign up free
-      link: https://app.agenticml.xyz/login#signup
-      icon: right-arrow
-    - text: Read the docs
+    - text: Get started
       link: /getting-started/quickstart/
+      icon: right-arrow
+    - text: Run a server
+      link: /server/
       variant: secondary
     - text: GitHub
       link: https://github.com/agenticML/agenticml-lite
@@ -51,16 +51,14 @@ No code changes. Your args, code and model are captured, and so are system metri
 		[Start with the quickstart](/getting-started/quickstart/)
 	</Card>
 	<Card title="Self-hosted server" icon="server">
-		Run the server on your own hardware, inside your network, or in your AWS account.
+		Run the server on your own hardware or inside your network.
 
 		[Self-hosted server](/server/)
 	</Card>
-	<Card title="Hosted service" icon="rocket">
-		Public preview with a free plan and no paid plan yet. Best effort, no SLA.
+	<Card title="In your AWS account" icon="rocket">
+		One stack deploys the server in your own account, with sign-up and sign-in.
 
-		[About the hosted service](/hosted/)
-
-		[Sign up free](https://app.agenticml.xyz/login#signup)
+		[Deploy on AWS](/server/deploy-on-aws/)
 	</Card>
 </div>
 
@@ -89,7 +87,7 @@ No code changes. Your args, code and model are captured, and so are system metri
 	<LinkCard title="Dashboard" description="Browse runs, charts, and media locally." href="/guides/dashboard/" />
 	<LinkCard title="Distributed, resume, disabled" description="Multi-GPU training, resuming runs, and turning tracking off." href="/guides/distributed/" />
 	<LinkCard title="Releases" description="What each version includes and how to install it." href="/releases/" />
-	<LinkCard title="Service status" description="What is live on the hosted service and what is still open." href="/hosted/status/" />
+	<LinkCard title="Self-hosted server" description="Run the server for a shared dashboard and sync." href="/server/" />
 </CardGrid>
 
 <div class="landing-closing">

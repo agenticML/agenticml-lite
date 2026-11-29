@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Retired: the hosted service at app.agenticml.xyz was retired on December 8, 2026.
+# This is kept as a reference for running hosted mode.
 # Local only. Uses an isolated temporary database; never point this at production.
 set -euo pipefail
 set +x

@@ -1,5 +1,7 @@
 # Hosted AWS service (operator runbook)
 
+> **Retired.** The hosted service at app.agenticml.xyz was retired on December 8, 2026. This is kept as a reference for running hosted mode. Our stacks no longer exist, and `deploy.yml` was removed (restore it from git history to deploy again).
+
 This stack is for our private hosted service. Customers continue to install
 `agenticml-lite` from PyPI. Only the owner runs the AWS commands below. They
 create billed resources and a public hostname. Package 24.3 remains open until
@@ -1260,13 +1262,12 @@ Additional bootstrap alarms:
 Confirm the email subscriptions and exercise one alarm to verify alerting.
 
 A weekly GitHub Actions run (`.github/workflows/monitor.yml`, Mondays 06:17 UTC,
-also runnable with `gh workflow run monitor.yml`) requests
-`https://app.agenticml.xyz/healthz` and the docs site's external links. It is
-not an uptime guarantee and does not replace the alarms: on a failure it opens
-one issue titled "Hosted monitor failed" with the label `hosted`, comments on
-it while the failure lasts and closes it when the check passes again. Scheduled
-runs use the default branch (`main`), so the schedule starts once the workflow
-is there.
+also runnable with `gh workflow run monitor.yml`) checks the docs site's
+external links. It no longer checks the hosted service, which was retired. On a
+failure it opens one issue titled "Site monitor failed" with the label
+`documentation`, comments on it while the failure lasts and closes it when the
+check passes again. Scheduled runs use the default branch (`main`), so the
+schedule starts once the workflow is there.
 
 All workflow actions are pinned to full commit SHAs (tag in a comment). Update
 the SHA and the comment together; look up a tag's commit with

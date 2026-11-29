@@ -137,7 +137,7 @@ agenticml server accounts delete user@example.com
 The server supports several authentication methods:
 - **Password**: Authenticate with username and password set via invite links or CLI.
 - **Trusted identity proxy**: When operating behind an authenticating proxy (ALB OIDC, Tailscale, oauth2-proxy), headers assert identity directly via `--trusted-proxy` and `--identity-header`.
-- **Firebase Authentication**: On the hosted service (or self-hosted with `--firebase-project`), users sign in with Google or email/password verified via Firebase.
+- **Firebase Authentication**: With `--firebase-project`, users sign in with Google or email/password verified via Firebase.
 - **Admin key**: Direct sign-in using an `admin`-scope key.
 
 Sessions are persisted in the database (`sessions` table) with a 12-hour idle timeout and 7-day maximum lifetime. Sessions survive server restarts and work across multiple server processes behind a load balancer.

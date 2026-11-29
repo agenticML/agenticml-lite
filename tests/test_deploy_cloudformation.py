@@ -5,10 +5,7 @@ become ``{"Fn::X": value}`` mappings, as in the JSON form) and inspected.
 """
 import fnmatch
 import json
-import os
 import re
-import shutil
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -1188,176 +1185,10 @@ def test_hosted_outputs(hosted):
 
 
 # ------------------------------------------------------------------ workflows
+# deploy.yml was removed (package 43); only the static checks in test.yml remain.
 
 def load_workflow(name):
     return yaml.safe_load((ROOT / '.github/workflows' / name).read_text())
-
-
-def run_blocks(workflow):
-    return [step['run'] for job in workflow['jobs'].values() for step in job.get('steps', []) if 'run' in step]
-
-
-def test_deploy_workflow_runs_the_hosted_template_through_the_cloudformation_role():
-    workflow = load_workflow('deploy.yml')
-    text = (ROOT / '.github/workflows/deploy.yml').read_text()
-    job = workflow['jobs']['deploy']
-    assert job['environment'] == 'hosted'
-    assert workflow['permissions'] == {'contents': 'read', 'id-token': 'write'}
-    assert workflow['concurrency'] == {'group': 'hosted-deploy', 'cancel-in-progress': False}
-    assert 'deploy/aws/cloudformation/hosted.yaml' in text
-    assert '--role-arn' in text
-    assert 'CAPABILITY_NAMED_IAM' in text
-    assert 'agenticml/lite-server' in text
-    assert 'terraform' not in text.lower()
-    assert 'swap_image' not in text
-
-
-def test_deploy_workflow_run_blocks_take_values_from_env_only():
-    workflow = load_workflow('deploy.yml')
-    blocks = run_blocks(workflow)
-    assert blocks
-    for block in blocks:
-        assert '${{' not in block, block
-
-
-def test_deploy_workflow_passes_the_admin_emails_secret_as_a_parameter_override():
-    steps = load_workflow('deploy.yml')['jobs']['deploy']['steps']
-    (deploy,) = [s for s in steps if 'ADMIN_EMAILS' in s.get('env', {})]
-    assert deploy['env']['ADMIN_EMAILS'] == '${{ secrets.HOSTED_ADMIN_EMAILS }}'
-    assert 'AdminEmails="$ADMIN_EMAILS"' in deploy['run']
-    assert '${{' not in deploy['run']
-
-
-def _deploy_step():
-    steps = load_workflow('deploy.yml')['jobs']['deploy']['steps']
-    (deploy,) = [s for s in steps if 'ADMIN_EMAILS' in s.get('env', {})]
-    return deploy
-
-
-def _check_step():
-    steps = load_workflow('deploy.yml')['jobs']['deploy']['steps']
-    (check,) = [s for s in steps if s.get('name') == 'Check required variables']
-    return check
-
-
-def test_deploy_workflow_masks_each_admin_email_before_the_deploy():
-    run = _deploy_step()['run']
-    assert '::add-mask::' in run
-    assert run.index('::add-mask::') < run.index('aws cloudformation deploy')
-
-
-def test_deploy_workflow_reads_the_admin_emails_variable_only_as_a_flag():
-    text = (ROOT / '.github/workflows/deploy.yml').read_text()
-    uses = re.findall(r'vars\.HOSTED_ADMIN_EMAILS.*', text)
-    assert uses
-    for use in uses:
-        assert re.match(r"vars\.HOSTED_ADMIN_EMAILS != ''", use), use
-
-
-def _run_bash(block, env):
-    result = subprocess.run(['bash', '-c', block], env=env, capture_output=True, text=True)
-    return result.returncode, result.stdout
-
-
-@pytest.mark.skipif(shutil.which('bash') is None, reason='bash is not installed')
-@pytest.mark.parametrize('flag, fails', [('true', True), ('false', False)])
-def test_deploy_workflow_check_step_refuses_a_leftover_admin_emails_variable(flag, fails):
-    env = {'PATH': os.environ['PATH'], 'DEPLOY_ROLE_ARN': 'arn:aws:iam::123456789012:role/deploy',
-           'CFN_ROLE_ARN': 'arn:aws:iam::123456789012:role/cfn', 'ADMIN_EMAILS_VARIABLE_SET': flag}
-    code, stdout = _run_bash(_check_step()['run'], env)
-    if fails:
-        assert code != 0
-        assert 'HOSTED_ADMIN_EMAILS' in stdout
-    else:
-        assert code == 0
-
-
-@pytest.mark.skipif(shutil.which('bash') is None, reason='bash is not installed')
-def test_deploy_workflow_masking_prints_one_mask_per_address():
-    run = _deploy_step()['run']
-    masking = run[:run.index('overrides=(')]
-    base = {'PATH': os.environ['PATH']}
-    code, stdout = _run_bash(masking, {**base, 'ADMIN_EMAILS': 'a@example.com,b@example.com'})
-    assert code == 0
-    assert stdout.splitlines() == ['::add-mask::a@example.com', '::add-mask::b@example.com']
-    code, stdout = _run_bash(masking, {**base, 'ADMIN_EMAILS': ''})
-    assert code == 0
-    assert stdout == ''
-
-
-def test_deploy_workflow_passes_the_legal_base_url_variable_as_a_parameter_override():
-    steps = load_workflow('deploy.yml')['jobs']['deploy']['steps']
-    (deploy,) = [s for s in steps if 'LEGAL_BASE_URL' in s.get('env', {})]
-    assert deploy['env']['LEGAL_BASE_URL'] == '${{ vars.HOSTED_LEGAL_BASE_URL }}'
-    assert 'LegalBaseUrl="$LEGAL_BASE_URL"' in deploy['run']
-    assert '${{' not in deploy['run']
-
-
-def test_deploy_workflow_fails_early_on_missing_role_variables_and_prints_events():
-    workflow = load_workflow('deploy.yml')
-    steps = workflow['jobs']['deploy']['steps']
-    assert 'AWS_DEPLOY_ROLE_ARN' in steps[0]['run'] and 'AWS_CFN_ROLE_ARN' in steps[0]['run']
-    events = [s for s in steps if 'describe-stack-events' in s.get('run', '')]
-    assert len(events) == 1 and events[0]['if'].startswith('failure()')
-
-
-def test_deploy_workflow_timeout_covers_a_first_create():
-    assert load_workflow('deploy.yml')['jobs']['deploy']['timeout-minutes'] == 60
-
-
-def test_deploy_workflow_only_deploys_commits_on_the_dispatching_ref():
-    steps = load_workflow('deploy.yml')['jobs']['deploy']['steps']
-    checkout = next(s for s in steps if s.get('uses', '').startswith('actions/checkout'))
-    assert checkout['with']['fetch-depth'] == 0
-    assert checkout['with']['persist-credentials'] is False
-    guard = [i for i, s in enumerate(steps) if 'git merge-base --is-ancestor' in s.get('run', '')]
-    assert len(guard) == 1
-    creds = [i for i, s in enumerate(steps) if s.get('uses', '').startswith('aws-actions/configure-aws-credentials')]
-    assert len(creds) == 1
-    assert steps.index(checkout) < guard[0] < creds[0]
-    assert steps[guard[0]]['env']['INPUT_REF'] == '${{ inputs.ref }}'
-
-
-def test_deploy_workflow_runs_on_main_pushes_and_on_dispatch():
-    workflow = load_workflow('deploy.yml')
-    # PyYAML reads the bare `on` key as True.
-    triggers = workflow[True]
-    assert set(triggers) == {'push', 'workflow_dispatch'}
-    assert triggers['push']['branches'] == ['main']
-    # Docs and the bootstrap template (deployed by hand) do not queue a deploy.
-    assert triggers['push']['paths'] == [
-        'src/**', 'pyproject.toml', 'deploy/aws/**', '!deploy/aws/**/*.md',
-        '!deploy/aws/cloudformation/bootstrap.yaml', '.github/workflows/deploy.yml']
-    count = triggers['workflow_dispatch']['inputs']['desired_count']
-    assert count['type'] == 'choice' and count['default'] == '1' and set(count['options']) == {'0', '1', '2'}
-
-
-def test_deploy_workflow_desired_count_comes_from_the_input_not_a_variable():
-    text = (ROOT / '.github/workflows/deploy.yml').read_text()
-    assert 'HOSTED_DESIRED_COUNT' not in text
-    steps = load_workflow('deploy.yml')['jobs']['deploy']['steps']
-    (deploy,) = [s for s in steps if 'DESIRED_COUNT' in s.get('env', {})]
-    assert deploy['env']['DESIRED_COUNT'] == '${{ inputs.desired_count }}'
-    # Push runs (no input) leave the parameter out, so the stack keeps its count.
-    assert 'if [ -n "$DESIRED_COUNT" ]; then\n  overrides+=(DesiredCount="$DESIRED_COUNT")' in deploy['run']
-    assert '--parameter-overrides "${overrides[@]}"' in deploy['run']
-    # The final check compares against the service's own desired count.
-    (check,) = [s for s in steps if 'runningCount' in s.get('run', '')]
-    assert "'services[0].[runningCount,desiredCount]'" in check['run']
-
-
-def test_deploy_workflow_builds_an_arm64_image_with_an_arch_tag():
-    steps = load_workflow('deploy.yml')['jobs']['deploy']['steps']
-    qemu = [i for i, s in enumerate(steps) if s.get('uses', '').startswith('docker/setup-qemu-action@')]
-    build = [i for i, s in enumerate(steps) if 'docker build' in s.get('run', '')]
-    assert len(qemu) == 1 and len(build) == 1 and qemu[0] < build[0]
-    assert steps[qemu[0]]['with']['platforms'] == 'arm64'
-    run = steps[build[0]]['run']
-    assert 'docker build --platform linux/arm64 ' in run
-    assert 'tag="$(git rev-parse HEAD)-arm64"' in run
-    assert 'imageTag="$tag"' in run and 'IMAGE_TAG=$tag' in run
-    dockerfile = (ROOT / 'deploy/aws/Dockerfile').read_text()
-    assert 'FROM --platform=$BUILDPLATFORM python:' in dockerfile
 
 
 def test_deploy_check_job_lints_templates_instead_of_terraform():
@@ -1399,45 +1230,6 @@ def test_ecs_exec_policy_is_stated_in_the_runbook_and_threat_model():
     assert 'InitProcessEnabled' in readme
     assert 'deliberately not logged' in threat and 'CloudWatch' in threat
     assert 'directly as PID 1' not in (ROOT / 'deploy/aws/entrypoint.sh').read_text()
-
-
-def test_deploy_workflow_max_task_count_is_an_optional_input_passed_through_env():
-    workflow = load_workflow('deploy.yml')
-    option = workflow[True]['workflow_dispatch']['inputs']['max_task_count']
-    assert option['type'] == 'choice' and option['default'] == 'keep'
-    assert option['options'] == ['keep', '1', '2', '3', '4']
-    steps = workflow['jobs']['deploy']['steps']
-    (deploy,) = [s for s in steps if 'MAX_TASK_COUNT' in s.get('env', {})]
-    assert deploy['env']['MAX_TASK_COUNT'] == '${{ inputs.max_task_count }}'
-    # Push runs (no input) and "keep" leave the parameter out, so the stack keeps its value.
-    assert ('if [ -n "$MAX_TASK_COUNT" ] && [ "$MAX_TASK_COUNT" != keep ]; then\n'
-            '  overrides+=(MaxTaskCount="$MAX_TASK_COUNT")') in deploy['run']
-    assert '${{' not in deploy['run']
-    assert len([s for s in steps if 'describe-stack-events' in s.get('run', '')]) == 1
-
-
-def test_deploy_workflow_final_check_follows_the_stacks_scaling_parameters():
-    steps = load_workflow('deploy.yml')['jobs']['deploy']['steps']
-    (check,) = [s for s in steps if 'runningCount' in s.get('run', '')]
-    run = check['run']
-    assert '${{' not in run and 'describe-stack-events' not in run
-    # The stack's own MaxTaskCount and DesiredCount parameters (resolved values) decide.
-    assert "ParameterKey=='MaxTaskCount'" in run and "ParameterKey=='DesiredCount'" in run
-    assert run.count('describe-stacks') >= 3
-    # Autoscaling on (MaxTaskCount above 1 and DesiredCount above 0): up to 30 x 10 s, running == desired >= minimum.
-    assert 'if [ "$max_tasks" -gt 1 ] && [ "$min_tasks" -gt 0 ]; then' in run
-    assert 'attempts=30' in run and 'attempts=12' in run and 'sleep 10' in run
-    assert 'if [ "$running" = "$desired" ]; then' in run
-    assert 'if [ "$scaling" = true ] && [ "$desired" -ge "$min_tasks" ]; then' in run
-    # Otherwise the service must run exactly DesiredCount; a left-over scale-out fails with the fix to run.
-    assert 'if [ "$scaling" = false ] && [ "$desired" = "$min_tasks" ]; then' in run
-    assert 'if [ "$scaling" = false ] && [ "$desired" != "$min_tasks" ]; then' in run
-    assert '::error::' in run and 'aws ecs update-service' in run and '--desired-count $min_tasks' in run
-    assert 'redeploy with desired_count' in run
-    # Values come from the job env only.
-    env = load_workflow('deploy.yml')['jobs']['deploy']['env']
-    assert {'STACK_NAME', 'ECS_CLUSTER', 'ECS_SERVICE'} <= set(env)
-    assert len([s for s in steps if 'describe-stack-events' in s.get('run', '')]) == 1
 
 
 def test_deploy_role_can_describe_the_hosted_stack_for_the_final_check(bootstrap):

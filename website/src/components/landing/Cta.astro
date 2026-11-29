@@ -1,13 +1,12 @@
 ---
-// A pair of call-to-action buttons: Sign up free and Read the docs (package 42.1).
+// A pair of call-to-action buttons: Get started and Run a server (package 42.1,
+// changed in package 43 when the hosted service was retired).
 import { LinkButton } from '@astrojs/starlight/components';
-
-const SIGN_UP_URL = 'https://app.agenticml.xyz/login#signup';
 ---
 
 <div class="landing-cta not-content">
-	<LinkButton href={SIGN_UP_URL} icon="right-arrow">Sign up free</LinkButton>
-	<LinkButton href="/getting-started/quickstart/" variant="secondary">Read the docs</LinkButton>
+	<LinkButton href="/getting-started/quickstart/" icon="right-arrow">Get started</LinkButton>
+	<LinkButton href="/server/" variant="secondary">Run a server</LinkButton>
 </div>
 
 <style>

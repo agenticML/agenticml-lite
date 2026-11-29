@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Launch checks for a hosted agenticml service (AWS roadmap Phase 5).
 
+Retired: the hosted service at app.agenticml.xyz was retired on December 8,
+2026. This is kept as a reference for running hosted mode.
+
 Owner-run tool, not shipped in the wheel. It needs the installed
 ``agenticml-lite`` package (3.0 or later) and talks to the server only through
 the public protocol 2 endpoints.

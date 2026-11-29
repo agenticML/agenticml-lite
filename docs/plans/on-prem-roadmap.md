@@ -513,12 +513,12 @@ and the order of owner and coder steps are in the plan.
 
 | # | Package | Depends on | Coder | Size | Plan | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 43 | Retire the hosted service: notice, stop, repo cleanup, AWS/DNS/Firebase teardown, record | – | Owner; Sonnet; supervisor reviews | M | [plan](packages/43-retire-hosted-service.md) | plan ready |
+| 43 | Retire the hosted service: notice, stop, repo cleanup, AWS/DNS/Firebase teardown, record | – | Owner; Sonnet; supervisor reviews | M | [plan](packages/43-retire-hosted-service.md) | in progress (43.1–43.4 built Nov 29, 2026, draft [#111](https://github.com/agenticML/agenticml-lite/pull/111); merge only after 43.0) |
 | 43.0 | Check users on `/admin`, email notice if needed, sign-up off, `desired_count: 0` on the retire date | – | Owner | S | [plan](packages/43-retire-hosted-service.md#part-430-before-the-shutdown-owner) | not started |
-| 43.1 | CI and scripts: remove `deploy.yml`, site link monitor without health check, retired notes on `deploy/aws/` and scripts | – | Sonnet | S | [plan](packages/43-retire-hosted-service.md#part-431-ci-and-scripts-sonnet) | plan ready |
-| 43.2 | Site pages: `/hosted/` retirement page and redirects, releases, sync page, legal notices, blog post | – | Sonnet | S | [plan](packages/43-retire-hosted-service.md#part-432-site-pages-sonnet) | plan ready |
-| 43.3 | Landing page, header Sign in link, banner, overflow checks | – | Sonnet | S | [plan](packages/43-retire-hosted-service.md#part-433-landing-page-header-and-banner-sonnet) | plan ready |
-| 43.4 | README, SERVER.md, threat model, facts and monitor tests | 43.1, 43.2 | Sonnet | S | [plan](packages/43-retire-hosted-service.md#part-434-readme-docs-and-tests-sonnet) | plan ready |
+| 43.1 | CI and scripts: remove `deploy.yml`, site link monitor without health check, retired notes on `deploy/aws/` and scripts | – | Sonnet | S | [plan](packages/43-retire-hosted-service.md#part-431-ci-and-scripts-sonnet) | in review ([#111](https://github.com/agenticML/agenticml-lite/pull/111)) |
+| 43.2 | Site pages: `/hosted/` retirement page and redirects, releases, sync page, legal notices, blog post | – | Sonnet | S | [plan](packages/43-retire-hosted-service.md#part-432-site-pages-sonnet) | in review ([#111](https://github.com/agenticML/agenticml-lite/pull/111)) |
+| 43.3 | Landing page, header Sign in link, banner, overflow checks | – | Sonnet | S | [plan](packages/43-retire-hosted-service.md#part-433-landing-page-header-and-banner-sonnet) | in review ([#111](https://github.com/agenticML/agenticml-lite/pull/111)) |
+| 43.4 | README, SERVER.md, threat model, facts and monitor tests | 43.1, 43.2 | Sonnet | S | [plan](packages/43-retire-hosted-service.md#part-434-readme-docs-and-tests-sonnet) | in review ([#111](https://github.com/agenticML/agenticml-lite/pull/111)) |
 | 43.5 | Teardown: stacks and retained resources, DNS, GitHub `hosted` environment, Firebase project, bill check | 43.0, 43.1–43.4 merged | Owner | S | [plan](packages/43-retire-hosted-service.md#part-435-teardown-owner) | not started |
 | 43.6 | Record: deletion date on legal pages, roadmap direction and statuses, moot Backlog entries closed | 43.5 | Supervisor; docs | S | [plan](packages/43-retire-hosted-service.md#part-436-record-supervisor-docs) | not started |
 

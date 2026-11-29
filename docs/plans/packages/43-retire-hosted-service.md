@@ -1,6 +1,7 @@
 # Package 43: Retire the hosted service
 
-Status: plan ready (Nov 29, 2026).
+Status: in progress (plan ready Nov 29, 2026; 43.1–43.4 built the same day in
+draft [#111](https://github.com/agenticML/agenticml-lite/pull/111); see "As built" at the end).
 
 ## Goal
 
@@ -363,3 +364,26 @@ needed: nothing touches security code, and the teardown is the owner's.
 - 43.5 done. The bill shows no hosted resources, and DNS for `app` is gone.
 - 43.6 merged: deletion date on the legal pages and `/hosted/`, roadmap
   rows done, moot Backlog entries closed.
+
+## As built (Nov 29, 2026)
+
+Sonnet built 43.1–43.4, and the supervisor reviewed them in one round (four
+wording fixes). Deviations, all accepted:
+
+- `tests/test_deploy_cloudformation.py`: the `test_deploy_workflow_*` tests
+  and their helpers went with `deploy.yml`. The template, cfn-lint and
+  pinned-actions tests stay.
+- The blog post's front-matter date is `2026-11-29`, because
+  `test_blog_posts_have_required_frontmatter` refuses future dates. Set it to
+  the retire date at merge, together with the other dates.
+- `/hosted/` already states the planned deletion date, like the legal notices.
+- Extra wording fixes so the pages stay true: `getting-started/installation.md`,
+  `server/keys.md`, the 3.0 status line in `releases.md`, and two
+  `app.agenticml.xyz` examples in `docs/SERVER.md`.
+- The images (social card, dashboard screenshot, demo GIF) show no Sign up
+  and no hosted URL, so none were replaced.
+
+**Before merge:** replace the working dates (`December 8, 2026` and
+`December 15, 2026`) and the blog date. Find them with
+`grep -rn "December 8, 2026\|December 15, 2026" deploy docs/HOSTED.md scripts website/src`
+and `website/src/content/docs/blog/hosted-retired.md:3`.

@@ -1,5 +1,7 @@
 # Restore drill and real-EFS benchmark (operator runbook)
 
+> **Retired.** The hosted service at app.agenticml.xyz was retired on December 8, 2026. This is kept as a reference for running hosted mode. Our stacks no longer exist, and `deploy.yml` was removed (restore it from git history to deploy again).
+
 Package 24.13, AWS roadmap Phase 6. Restores the hosted service's three stores
 into isolated drill resources, proves the restored service works (6.1), measures
 real EFS with `scripts/bench_server.py` (6.2), then removes every drill

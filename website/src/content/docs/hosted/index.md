@@ -1,74 +1,34 @@
 ---
-title: Hosted service
-description: What the agenticml-lite hosted service is, who it is for, its free plan, and what it stores.
-sidebar:
-  order: 1
-  badge:
-    text: '3.0'
-    variant: tip
+title: Hosted service (retired)
+description: The agenticml-lite hosted service at app.agenticml.xyz was retired on December 8, 2026.
 ---
 
-The hosted service is the agenticml server, run for you at `https://app.agenticml.xyz`. You sign in, sync runs from your training machines, and share a dashboard with your team. There is nothing to install or run on the server side.
+The hosted service was the agenticml server, run for you at `https://app.agenticml.xyz`. It was a public preview with a free plan, built on the same open-source server code you can run yourself.
 
-It runs the same open-source server code as the [self-hosted server](/server/).
+We retired it on December 8, 2026. The address no longer answers, and nothing on this site depends on it.
 
-:::note[Public preview]
-The hosted service is a public preview. It runs on a best-effort basis, with no SLA. It runs one server task and a database in one availability zone, so an outage is possible. See the [service status](/hosted/status/) page for what has been checked and what has not.
-:::
+## What happened to the data
 
-## Sign-up
+All service data (workspaces, runs, uploaded files and sign-in accounts) is deleted by December 15, 2026, and we keep no copy.
 
-Open sign-up is on as of Nov 13, 2026. By signing up you agree to the [terms of service](/legal/terms/), [acceptable use policy](/legal/acceptable-use/) and [privacy policy](/legal/privacy/). Sign in with a verified Google or email account, and if you have no account yet you get one free personal workspace. If sign-up is turned off, you need an invite from a workspace admin.
+Your runs are still on the machines you trained on. Sync copies runs to a server and does not move them, so the originals are still in your local store (`~/.agenticml`).
 
-## Local, self-hosted or hosted
+## What to use now
 
-| | Local tracking | Self-hosted server | Hosted service |
-| --- | --- | --- | --- |
-| Where your data lives | Files under `~/.agenticml` on your machine | Your own server (SQLite or PostgreSQL, disk or S3) | Our AWS account in `us-east-2` |
-| Cost | Free | Free; you pay for your own hardware | Free plan only; no paid plan yet |
-| Sign-in | None | Passwords and invite links, a trusted identity proxy, or Firebase | Google, or email and password |
-| Teams | One person | Workspaces with roles | Workspaces with roles, up to 5 people on the free plan |
-| Setup | `pip install agenticml-lite` | [Install 3.0 and run the server](/server/install/) | [Sign up and install the 3.0 client](/hosted/quickstart/) |
+- [Local tracking](/getting-started/quickstart/): runs are plain files on your machine, and nothing leaves it.
+- [Self-hosted server](/server/): a shared dashboard and sync on your own hardware or inside your network.
+- [Deploy on AWS](/server/deploy-on-aws/): one stack that runs the server in your own AWS account, with sign-up and sign-in.
 
-Choose local tracking if you work alone on one machine. Choose the hosted service if you want a shared dashboard and sync from several machines without running a server. Choose self-hosting if your data must stay on your own hardware.
+The server code is unchanged. Everything the hosted service ran is still in the open-source server.
 
-### How machines connect
+## Terms as they applied
 
-Training machines connect to the hosted service using sync keys generated in the dashboard. Each key is bound to one workspace and one user, and authenticated requests use HTTPS. See [Sign-in and sync keys](/hosted/keys/).
+The legal pages are kept as they applied while the service ran:
 
-## Free plan and limits
+- [Terms of service](/legal/terms/)
+- [Acceptable use policy](/legal/acceptable-use/)
+- [Privacy policy](/legal/privacy/)
 
-Every hosted workspace is on the free plan. As of Nov 13, 2026, each workspace has these limits:
+## Contact
 
-| Limit | Value | When you reach it |
-| --- | --- | --- |
-| Storage | 5 GB of run files and objects | Uploads fail with HTTP 403 `storage limit reached`. Existing runs stay readable. |
-| Uploads | 2 GB per UTC day | Uploads fail with HTTP 403 `daily upload limit reached`. They work again at 00:00 UTC. |
-| Requests | 600 per minute per workspace | The server answers HTTP 429 with a `Retry-After` header. |
-| People | 5 (members plus pending invites) | Inviting another person fails with HTTP 403 `people limit reached`. |
-| Free workspaces | 1 per account | A second free workspace is refused. |
-
-The dashboard warns you when storage or daily uploads pass 80% of the limit. `agenticml sync --follow` pauses on a storage or daily upload limit and tries again every 10 minutes. There is no paid plan and there are no prices. To ask for more, see [Support](#support).
-
-## What we store and where
-
-**Account data.** Your email address, your display name, your Firebase user ID, your workspace memberships and roles, web sessions, and audit events (sign-ins, membership changes, with the IP address of the request). Passwords are handled by Firebase, not by the agenticml server. Sync keys and session tokens are stored only as SHA-256 hashes.
-
-**Workspace data.** Everything a sync uploads: run metadata and config, metric series and summaries, event logs, media, copied artifacts, and code snapshots with their lineage history. A run's local note (`notes.md`) is not uploaded. By-reference artifacts are uploaded only with `sync --artifacts`.
-
-**Where.** All of it runs in AWS region `us-east-2` (Ohio): run metadata in a PostgreSQL database, run files on network file storage, and objects (code, media, copied artifacts) in S3. All three are set up to encrypt data at rest. On Nov 16, 2026 the stored objects were checked: they are encrypted and match the bytes that were uploaded (see [service status](/hosted/status/)).
-
-**Backups.** The database and file storage have daily backups kept for up to 35 days, and the database also allows point-in-time recovery for 7 days. S3 keeps old object versions for 30 days. On Nov 16, 2026 a restore of the database, files and objects into a separate test service passed (see [service status](/hosted/status/)). Deleted data can stay in backups for up to 35 days.
-
-**Staff access.** A server administrator gets "not found" for a workspace they are not a member of. Support staff see a workspace only if a workspace admin invites a support account, and that is recorded in the workspace audit log.
-
-## Support
-
-Use [GitHub Issues](https://github.com/agenticML/agenticml-lite/issues) and put "hosted" in the title. Issues are public, so do not post sync keys, run data or other private details. For legal, privacy and deletion requests, email [contact@agenticml.xyz](mailto:contact@agenticml.xyz).
-
-## Next steps
-
-- [Hosted quickstart](/hosted/quickstart/): sign up, make a sync key, and sync your first run.
-- [Sign-in and sync keys](/hosted/keys/): authentication, machine setup, key rotation, and sessions.
-- [Workspaces and team](/hosted/workspaces/): roles, invites, and several workspaces from one machine.
-- [Service status](/hosted/status/): what is live, what is being checked, and what is still open.
+Questions about the shutdown, or about your data, go to [contact@agenticml.xyz](mailto:contact@agenticml.xyz).

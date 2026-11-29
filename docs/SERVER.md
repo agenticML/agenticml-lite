@@ -4,7 +4,7 @@
 
 It runs in two modes from the same codebase:
 - **Self-hosted**: runs on your own hardware or VM. Server state lives in SQLite, run files and objects on local disk. One workspace (`default`) is configured by default; operators can create more. No external dependencies, no Docker container required.
-- **Hosted**: multi-workspace deployment on AWS. Server state lives in PostgreSQL (Amazon RDS), content-addressed objects in Amazon S3, run files and shadow Git lineage on Amazon EFS. Multiple server processes run behind an Application Load Balancer on a single hostname (`app.agenticml.xyz`) with Firebase authentication.
+- **Hosted**: a multi-workspace deployment mode, for example on AWS. Server state lives in PostgreSQL (for example Amazon RDS), content-addressed objects in Amazon S3, run files and shadow Git lineage on shared file storage (for example Amazon EFS). Multiple server processes run behind a load balancer on a single hostname with Firebase authentication. Our own hosted service used this mode until it was retired; the reference files are in `deploy/aws/`.
 
 ## Architecture
 
@@ -119,7 +119,7 @@ agenticml server serve --contact-email help@lab.example.org ...
 agenticml server serve --contact-email off ...
 ```
 
-The hosted service (`app.agenticml.xyz`) sets `contact@agenticml.xyz` through the `ContactEmail` stack parameter, so it runs with a **Contact us** button.
+The AWS template in `deploy/aws/` sets `contact@agenticml.xyz` through the `ContactEmail` stack parameter, so a deployment from it runs with a **Contact us** button.
 
 ## Private network (no Tailscale)
 
@@ -218,7 +218,7 @@ When connecting to internal HTTPS servers signed by private CAs:
   4. System default CA roots (honours `REQUESTS_CA_BUNDLE`)
 
   `login` ignores the bundle saved for the host: it uses `--ca-bundle`, then `AGENTICML_CA_BUNDLE`, then the system roots. A successful `login` replaces the saved entry for the host, so pass `--ca-bundle` on every `login`. Items 1-4 apply to `sync` and `whoami`.
-- **Why save bundles per host**: Specifying a CA bundle replaces the default roots rather than adding to them. A workstation syncing to both an internal lab server and the public hosted service (`app.agenticml.xyz`) should save the bundle per host using `agenticml login --ca-bundle` rather than exporting `AGENTICML_CA_BUNDLE` globally, which would cause public certificate verification to fail.
+- **Why save bundles per host**: Specifying a CA bundle replaces the default roots rather than adding to them. A workstation syncing to both an internal lab server and a public server should save the bundle per host using `agenticml login --ca-bundle` rather than exporting `AGENTICML_CA_BUNDLE` globally, which would cause public certificate verification to fail.
 - **Verification cannot be disabled**: There is no flag or option to disable TLS certificate checks.
 - **File ownership and permissions**: Custom CA bundles and their parent directories must be owned by the user or root and must not be group- or world-writable (`mode & 0o022 == 0`).
 - **Plain HTTP trust**: Running `agenticml login --insecure` to a non-local `http://` host records consent for that exact host in `credentials.json`. Subsequent `sync` and `whoami` commands to that saved host do not require the `--insecure` flag. Older saved entries require one more `login --insecure` to store this flag. Commands that transmit API keys over plain HTTP emit `warning: sending the API key over plain http to <host>`. Running `login` again for a host replaces its saved entry, so repeat `--ca-bundle` or `--insecure`.
@@ -385,7 +385,7 @@ Authorization: Bearer aml_...
 - **Automatic workspace resolution**: The server resolves the workspace directly from the bearer key on incoming `/v2` requests. Sync clients do not need to specify a workspace slug or URL prefix.
 - **Run ownership**: Runs synced with an API key are owned by the account associated with that key. Only keys belonging to the run's owner can write or append to that run.
 - **Identity verification**: `GET /v2/whoami` reports the calling key name, user account, role, protocol version, and the bound workspace slug (`"workspace": "<slug>"`).
-- **Multiple workspaces on one machine**: `agenticml login` saves only one key per server hostname, so running login for a second workspace replaces the first. For multiple workspaces on the same host, keep credentials separate using environment variables in each workspace's shell: set `AGENTICML_HOST` (e.g. `https://app.agenticml.xyz`) and read `AGENTICML_API_KEY` without echo (`read -rsp 'API key: ' AGENTICML_API_KEY; export AGENTICML_API_KEY`). Sync state is keyed by host and workspace (`<host>/w/<slug>`), so a single local store can sync the same run to multiple workspaces on one host. Separate `AGENTICML_DIR` directories (or `agenticml sync RUN_ID --reset` with the second key) are only needed with older clients.
+- **Multiple workspaces on one machine**: `agenticml login` saves only one key per server hostname, so running login for a second workspace replaces the first. For multiple workspaces on the same host, keep credentials separate using environment variables in each workspace's shell: set `AGENTICML_HOST` (e.g. `https://agenticml.example.com`) and read `AGENTICML_API_KEY` without echo (`read -rsp 'API key: ' AGENTICML_API_KEY; export AGENTICML_API_KEY`). Sync state is keyed by host and workspace (`<host>/w/<slug>`), so a single local store can sync the same run to multiple workspaces on one host. Separate `AGENTICML_DIR` directories (or `agenticml sync RUN_ID --reset` with the second key) are only needed with older clients.
 
 ### Managing API keys via CLI
 

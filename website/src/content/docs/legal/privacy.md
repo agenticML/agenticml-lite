@@ -3,6 +3,10 @@ title: Privacy Policy
 description: Privacy practices and data handling for the agenticml-lite hosted preview service.
 ---
 
+:::note[The hosted service was retired]
+The hosted service was retired on December 8, 2026. This policy applied while it ran. Service data is deleted by December 15, 2026. See [Hosted service (retired)](/hosted/).
+:::
+
 Last updated: Nov 18, 2026
 
 The agenticML project ("agenticML", "we", "us", or "our") respects your privacy. This Privacy Policy describes how we collect, store, use, and protect your information when you use the agenticml-lite hosted service at `https://app.agenticml.xyz` ("the Service").

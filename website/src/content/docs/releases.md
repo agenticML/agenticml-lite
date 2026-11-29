@@ -13,11 +13,8 @@ Use this table to choose the version for your setup:
 | --- | --- | --- |
 | Local tracking only | 3.4.0 from PyPI | `pip install agenticml-lite` |
 | Self-hosted server | 3.4.0 from PyPI | `pip install 'agenticml-lite[system]'` |
-| Hosted service | 3.4.0 from PyPI | `pip install 'agenticml-lite[system]'` |
 
-`pip install agenticml-lite` installs 3.4.0, which includes the server and hosted service support. To stay on 1.0.0, run `pip install agenticml-lite==1.0.0`. Version 1.0.0 supports local tracking only. It cannot sync to a 2.x or 3.0 server.
-
-A 2.2 client has not been checked against the hosted service. Use 3.0 or newer.
+`pip install agenticml-lite` installs 3.4.0, which includes the server. To stay on 1.0.0, run `pip install agenticml-lite==1.0.0`. Version 1.0.0 supports local tracking only. It cannot sync to a 2.x or 3.0 server.
 
 ### Check your version
 
@@ -130,7 +127,7 @@ Run the server and dashboard inside a private network, with no Tailscale, behind
 
 ## 3.0.0
 
-**Status:** Released Nov 17, 2026 (tag `v3.0.0`). On PyPI. The hosted service is in public preview.
+**Status:** Released Nov 17, 2026 (tag `v3.0.0`). On PyPI. The hosted service was in public preview.
 
 Install from PyPI:
 
@@ -143,11 +140,11 @@ pip install 'agenticml-lite[system]'
 - **Database storage:** Server state lives in a SQL database. SQLite is used for single-process self-hosted deployments. PostgreSQL is used for multi-process or hosted deployments.
 - **Workspaces:** All runs, API keys, and memberships belong to isolated workspaces on a single hostname. People have a role in each workspace. Dashboard views run at `/w/<slug>/`.
 - **Workspace switcher:** Switch between workspaces from the dashboard.
-- **Hosted service:** A service on AWS at `https://app.agenticml.xyz`. It is a public preview, run on a best-effort basis with no SLA. See the [hosted quickstart](/hosted/quickstart/).
+- **Hosted service:** A service on AWS at `https://app.agenticml.xyz`. It was a public preview, run on a best-effort basis with no SLA (retired December 8, 2026; see [Hosted service (retired)](/hosted/)).
 - **Firebase sign-in:** Sign in to the hosted service with Google or email and password.
-- **Self-serve sign-up:** See [Sign-up](/hosted/#sign-up) for whether open sign-up is on.
+- **Self-serve sign-up:** Open sign-up was available on the hosted service while it ran.
 - **Free plan limits (as of Nov 13, 2026):** 5 GB storage, 2 GB uploads per UTC day, 600 requests per minute per workspace, 5 people (members plus pending invites), and 1 free workspace per account. Over the storage, daily upload or people limit the server answers 403. Over the request rate it answers 429 with `Retry-After`.
-- **Several server processes and S3 objects:** PostgreSQL deployments can run more than one server process. Content-addressed objects (code snapshots, media, copied artifacts) can be stored in Amazon S3. The hosted service uses both.
+- **Several server processes and S3 objects:** PostgreSQL deployments can run more than one server process. Content-addressed objects (code snapshots, media, copied artifacts) can be stored in Amazon S3. The hosted service used both.
 - **Metric summaries:** The server keeps a summary of each metric series in the database, so the runs list can sort and filter by metric.
 - **Automatic data conversion:** A 2.x data directory converts to the 3.0 database on first start. Converted runs belong to the `default` workspace.
 - **Client support window:** By default the server requires client version 2.2 or newer. Older clients get HTTP 426 and must update.
@@ -160,7 +157,7 @@ pip install 'agenticml-lite[system]'
 - [Syncing runs](/server/sync/)
 - [Backups and restore](/server/backups/)
 - [Upgrades and troubleshooting](/server/upgrade/)
-- [Hosted service](/hosted/), [Hosted quickstart](/hosted/quickstart/), [Workspaces and team](/hosted/workspaces/), [Service status](/hosted/status/)
+- [Hosted service (retired)](/hosted/)
 
 ---
 

@@ -119,7 +119,7 @@ jobs:
         run: python -m pytest -q -rs tests
 
   deploy-check:
-    name: Hosted deployment static checks
+    name: AWS template static checks
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -138,9 +138,10 @@ jobs:
           if [[ "$EVENT_NAME" == pull_request ]]; then
             git diff --name-only "$BASE_SHA" "$HEAD_SHA" > /tmp/deploy-changed-files
           fi
-          # The image build (and the lint) run for the hosted service's files; the
-          # lint alone also runs for the self-hosted AWS template.
-          if [[ "$EVENT_NAME" != pull_request ]] || grep -Eq '^(deploy/aws/|\.github/workflows/(deploy|test)\.yml$|pyproject\.toml$|\.dockerignore$)' /tmp/deploy-changed-files; then
+          # The image build (and the lint) run for the files in deploy/aws/, which
+          # are kept as a reference; the lint alone also runs for the self-hosted
+          # AWS template.
+          if [[ "$EVENT_NAME" != pull_request ]] || grep -Eq '^(deploy/aws/|\.github/workflows/test\.yml$|pyproject\.toml$|\.dockerignore$)' /tmp/deploy-changed-files; then
             echo 'run=true' >> "$GITHUB_OUTPUT"
             echo 'lint=true' >> "$GITHUB_OUTPUT"
           elif grep -Eq '^deploy/aws-self-hosted/' /tmp/deploy-changed-files; then
