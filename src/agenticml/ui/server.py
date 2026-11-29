@@ -48,6 +48,8 @@ def _ctx(handler):
 def _reset_request_workspace(handler):
     handler.workspace = None
     handler._effective_path = None
+    # Handlers serve many keep-alive requests: the flag is per request.
+    handler._frameable_document = False
 
 
 def _require_bound_workspace(handler):
@@ -114,6 +116,7 @@ _FILES = {
     "index.html": "text/html; charset=utf-8",
     "app.js": "text/javascript; charset=utf-8",
     "app.css": "text/css; charset=utf-8",
+    "embed.js": "text/javascript; charset=utf-8",
     "charts.js": "text/javascript; charset=utf-8",
     "code.js": "text/javascript; charset=utf-8",
     "codediff.js": "text/javascript; charset=utf-8",
@@ -1135,13 +1138,21 @@ class DashboardServer(ThreadingHTTPServer):
     request_queue_size = 64
 
     def __init__(self, root, host, port, read_only=False, handler_class=None,
-                 auth=None, public_url=None):
+                 auth=None, public_url=None, frame_ancestors=()):
         self.root = layout.resolve_root(root)
         self.verbose = False
         self.bind_host = host
         self.read_only = read_only
         self.auth = auth
         self.public_url = public_url
+        # The policy of the frameable dashboard document, built once from
+        # origins the operator gave (already normalised by the caller); None
+        # means every response keeps ``frame-ancestors 'none'``.
+        self.dashboard_csp = None
+        if frame_ancestors:
+            if not _CSP.endswith("frame-ancestors 'none'"):
+                raise RuntimeError("the dashboard policy must end in frame-ancestors 'none'")
+            self.dashboard_csp = (_CSP[:-len("'none'")] + " ".join(frame_ancestors))
         self.readers = OrderedDict()
         self.reader_lock = threading.Lock()
         self.code_diffs = OrderedDict()
@@ -2034,6 +2045,9 @@ class DashboardHandler(BaseHTTPRequestHandler):
         if self._session_gated():
             headers["Cache-Control"] = "private, no-cache"
             headers = self._with_cookie_vary(headers)
+        if (name == "index.html" and getattr(self, "_frameable_document", False)
+                and self.server.dashboard_csp):
+            headers["Content-Security-Policy"] = self.server.dashboard_csp
         if self.headers.get("If-None-Match") == etag:
             return self._send(b"", _FILES[name], 304, headers)
         return self._send(body, _FILES[name], headers=headers)

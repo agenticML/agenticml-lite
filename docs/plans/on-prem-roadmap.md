@@ -14,6 +14,7 @@ plans live next to it:
 - Release 3.1: sketched below, with package plans in `packages/`.
 - Release 3.3: [packages/36-aws-self-deploy.md](packages/36-aws-self-deploy.md).
 - Release 3.4: [packages/41-import-trackers.md](packages/41-import-trackers.md).
+- Release 3.5: [packages/43-dashboard-embed.md](packages/43-dashboard-embed.md).
 
 ## Product direction
 
@@ -44,6 +45,7 @@ plans live next to it:
 | **3.2** | Private networks | Run the server and dashboard inside a lab VPC without Tailscale: CA bundle and per-host http trust on the client, a TLS proxy kit (Caddy, nginx), an end-to-end test through a TLS proxy, a private-network docs page | A lab follows the docs to sync from its training machines and sign in from its browsers over HTTPS with an internal certificate, with nothing reaching in from the internet; released in 3.3.0 (Nov 20, 2026), not published on its own |
 | **3.3** | Deploy in your own AWS account | One CloudFormation template (EC2 + SQLite from PyPI, ALB + ACM, Cognito sign-up and sign-in) and OIDC sign-in in the server | A deployer with an AWS account and a Route 53 domain launches the template, signs up with the admin email and syncs a run, with no other setup; released Nov 20, 2026 as 3.3.0 (tag `v3.3.0`, [PyPI](https://pypi.org/project/agenticml-lite/3.3.0/), [GitHub release](https://github.com/agenticML/agenticml-lite/releases/tag/v3.3.0)) |
 | **3.4** | Import from other trackers | `agenticml import` for TensorBoard event files, MLflow (`mlruns/` and `mlflow.db`), W&B local runs and W&B cloud, CSV/JSONL with Lightning and Hugging Face logs; imported runs are normal finished runs in the local store | Each source's fixtures import into a fresh store and show in `agenticml ui` with metrics, images, config and original times; a repeat import skips every run; released Nov 28, 2026 as 3.4.0 (tag `v3.4.0`, [plan](packages/release-3-4-0.md)) |
+| **3.5** | Embed the dashboard in another application | `--frame-ancestors` on `server serve` (only the dashboard page becomes frameable, only by listed origins), an `embed=1` mode without the top bar and a `theme` parameter, and a `#/lineage/<run_id>` route | A page on a listed origin shows the run, compare and lineage views in a frame with no top bar; any other origin is refused; a server without the option answers with the same headers as 3.4 |
 | Later | Scale and lifecycle | Unscheduled; see below | – |
 
 Decision (Nov 5, 2026): the server ships only as the `agenticml-lite`
@@ -425,6 +427,30 @@ or lineage on imported runs.
 | 41.5 | CSV / JSONL, Lightning `CSVLogger`, Hugging Face `trainer_state.json` | 41.1 | Sonnet | S | [plan](packages/41-import-trackers.md#415-csv--jsonl-and-common-local-loggers) | done (Sonnet coded; two review rounds, 12 findings fixed; dedupe no longer depends on file mtime after the supervisor's end-to-end check) |
 | 41.6 | W&B cloud import through `wandb.Api` (`[wandb]` extra) | 41.4 | Sonnet | S | [plan](packages/41-import-trackers.md#416-wb-cloud) | done (Sonnet coded against a mocked `wandb.Api`; 3 review findings fixed; no live W&B account check) |
 | 41.7 | Docs: import guide, CLI reference, FORMAT.md, README, facts test | 41.2–41.6 | Sonnet; supervisor fact-checks | S | [plan](packages/41-import-trackers.md#417-docs) | done (Sonnet wrote; two Sonnet fact-checkers, 12 findings fixed; supervisor read the guide, built the site and ran the 375px overflow check) |
+
+### 3.5: embed the dashboard in another application
+
+Added Nov 29, 2026 (owner, while redesigning research-intern: "we should have
+the agenticml dashboard integrated into the system", then "we should also have
+something like, compare runs, and lineage view"; asked whether to rebuild
+those views there or frame the dashboard's own pages, the owner chose
+"upstream first"). Decisions D1–D6 are in the plan: only the dashboard page
+becomes frameable and only by origins the operator lists, embed mode is
+presentation only, cookies are not changed, the lineage view is addressed by
+run id. research-intern's tracking tab waits for the release that contains
+this package (`plans/ui-07-agenticml-embed-mode.md` and
+`plans/ui-08-tracking-embed.md` in that repository).
+
+| # | Package | Depends on | Coder | Size | Plan | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 43 | Embed the dashboard in another application | – | Sonnet; supervisor reviews, with a security pass on 43.1 | M | [plan](packages/43-dashboard-embed.md) | done (Nov 29, 2026: all four parts built and reviewed; plan corrected against the code before coding; not yet committed or released) |
+| 43.1 | `--frame-ancestors` on `server serve` and `AGENTICML_SERVER_FRAME_ANCESTORS`; the policy of the dashboard page only | – | Sonnet | S | [plan](packages/43-dashboard-embed.md#part-431---frame-ancestors-sonnet) | done (Sonnet coded; supervisor review plus a security pass by four reviewers, each finding checked by three skeptics: one fix (IPvFuture literal); IPv6 literals refused after a browser check showed Chromium ignores them) |
+| 43.2 | Embed mode (`embed=1` hides the top bar) and the `theme` parameter | – | Sonnet | S | [plan](packages/43-dashboard-embed.md#part-432-embed-mode-and-theme-parameter-sonnet) | done (Sonnet coded; required blocking `embed.js`; supervisor review plus a verified review: compare-overlay toolbar offset fixed; three URLs checked in a frame on an allowed and an unlisted origin) |
+| 43.3 | Lineage route `#/lineage/<run_id>`; the Lineage button navigates to it | – | Sonnet | M | [plan](packages/43-dashboard-embed.md#part-433-lineage-route-sonnet) | done (Sonnet coded; in-place route; verified review: two fixes (no `history.back()` inside a frame, the button keeps the view's default focus)) |
+| 43.4 | Docs: SERVER.md section, threat model entry, option lists | 43.1–43.3 | Sonnet; supervisor fact-checks | S | [plan](packages/43-dashboard-embed.md#part-434-docs-sonnet-writes-supervisor-fact-checks) | done (Docs agent wrote; supervisor fact-checked against the code; Sonnet added a facts test) |
+
+Package 42 (the product landing page) is tracked under Outreach below and is
+not part of this release.
 
 ### Outreach
 

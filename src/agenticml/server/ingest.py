@@ -201,6 +201,7 @@ class IngestHandler(DashboardHandler):
         self._started = False
         self.workspace = None
         self._effective_path = None
+        self._frameable_document = False
         tmp = None
         lineage_slot = False
         try:

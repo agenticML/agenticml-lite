@@ -162,6 +162,7 @@ EXAMPLES = {
         "body": {"slug": "nope", "name": "Nope"},
     },
     "static_app_js": {"method": "GET", "path": "/static/app.js"},
+    "static_embed_js": {"method": "GET", "path": "/static/embed.js"},
     "static_charts_js": {"method": "GET", "path": "/static/charts.js"},
     "static_code_js": {"method": "GET", "path": "/static/code.js"},
     "static_codediff_js": {"method": "GET", "path": "/static/codediff.js"},

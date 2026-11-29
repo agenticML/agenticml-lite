@@ -465,6 +465,84 @@ def normalize_blog_url(value):
     return _normalize_https_base_url(value, "--blog-url")
 
 
+_FRAME_ANCESTOR_FORBIDDEN = frozenset("\\<>\"';,*{}|^`%?#@")
+_FRAME_ANCESTOR_LABELS = re.compile(
+    r"[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*")
+
+
+def _frame_ancestor(value):
+    """One normalised ``scheme://host[:port]`` origin, or ValueError."""
+    def bad(reason):
+        return ValueError(f"invalid --frame-ancestors origin {value!r}: {reason}")
+
+    for ch in value:
+        if not 0x21 <= ord(ch) <= 0x7e:
+            raise bad("only printable ASCII without spaces is allowed")
+        if ch in _FRAME_ANCESTOR_FORBIDDEN:
+            raise bad(f"the character {ch!r} is not allowed")
+    try:
+        parts = urlsplit(value)
+    except ValueError:
+        raise bad("not a valid origin") from None
+    if parts.scheme not in ("http", "https") or not parts.netloc:
+        raise bad("use scheme://host[:port] with https (or http for localhost)")
+    if parts.path not in ("", "/"):
+        raise bad("a path is not allowed, give an origin only")
+    try:
+        hostname = parts.hostname
+        port = parts.port
+    except ValueError:
+        raise bad("the port is not valid") from None
+    # '@' is forbidden, so the netloc has no user info: a leading '[' is an IPv6
+    # (or IPvFuture) literal, which browsers do not accept in frame-ancestors.
+    if parts.netloc.startswith("["):
+        raise bad("IPv6 addresses do not work in frame-ancestors (browsers ignore them); "
+                  "use a host name such as http://localhost")
+    if not hostname:
+        raise bad("the host is missing")
+    host = hostname.lower()
+    if parts.scheme == "http" and host not in ("localhost", "127.0.0.1"):
+        raise bad("http:// is allowed for localhost and 127.0.0.1 only; use https://")
+    if ":" in host or not _FRAME_ANCESTOR_LABELS.fullmatch(host):
+        raise bad("the host is not a valid name or address")
+    if host.replace(".", "").isdigit():
+        try:
+            host = str(ipaddress.IPv4Address(host))
+        except ValueError:
+            raise bad("the IPv4 address is not valid") from None
+    if parts.netloc.endswith(":"):
+        raise bad("the port is empty")
+    if port is None and ":" in parts.netloc:
+        raise bad("the port is not valid")
+    if port == 0:
+        raise bad("port 0 is not allowed")
+    return f"{parts.scheme}://{host}" + (f":{port}" if port is not None else "")
+
+
+def normalize_frame_ancestors(values):
+    """Return the ``--frame-ancestors`` origins as a tuple of ``scheme://host[:port]``.
+
+    ``values`` is an iterable of strings (None means none). Anything that is
+    not a plain web origin raises ValueError, because the result goes into the
+    ``Content-Security-Policy`` header of the dashboard page.
+    """
+    if values is None:
+        return ()
+    if isinstance(values, (str, bytes)):
+        raise TypeError("frame ancestors must be a list of origins, not a single string")
+    origins = []
+    for raw in values:
+        if not isinstance(raw, str):
+            raise TypeError("frame ancestors must be strings")
+        value = raw.strip()
+        if not value:
+            continue
+        origin = _frame_ancestor(value)
+        if origin not in origins:
+            origins.append(origin)
+    return tuple(origins)
+
+
 def _origin(url):
     """``https://host[:port]`` of a URL that ``normalize_blog_url`` accepted."""
     parts = urlsplit(url)

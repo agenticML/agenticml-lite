@@ -502,3 +502,43 @@ def test_landing_images_match_the_readme_images():
         f'{stale}. scripts/make_readme_images.py regenerated docs/assets/: copy the new images '
         'to website/src/assets/landing/ and website/public/social-preview.png (package 42)'
     )
+
+
+def _table_row_naming(text, *needles):
+    """A Markdown table row that contains every needle, or None."""
+    for line in text.split('\n'):
+        if line.startswith('|') and all(needle in line for needle in needles):
+            return line
+    return None
+
+
+def test_frame_ancestors_docs_match_the_cli(capsys):
+    """Protects the dashboard-embedding docs (package 43): the option and its
+    variable must be in the option tables, the SERVER.md section must name the
+    frame URLs and the cookie fact, THREAT_MODEL.md must have threat 14, and
+    the option must exist in `agenticml server serve --help`."""
+    from agenticml import cli
+
+    with pytest.raises(SystemExit) as stop:
+        cli.main(['server', 'serve', '--help'])
+    assert stop.value.code == 0
+    assert '--frame-ancestors' in capsys.readouterr().out
+
+    option, variable = '`--frame-ancestors', '`AGENTICML_SERVER_FRAME_ANCESTORS`'
+    server_doc = (ROOT / 'docs/SERVER.md').read_text(encoding='utf-8')
+    assert _table_row_naming(server_doc, option, variable), 'docs/SERVER.md: no table row'
+    assert _table_row_naming(_text('server/install.md'), option, variable), 'server/install.md: no table row'
+    assert _table_row_naming(_text('reference/configuration.md'), variable), 'reference/configuration.md: no table row'
+
+    section = re.search(
+        r'^## Showing the dashboard inside another application\n(.*?)(?=^## )',
+        server_doc, re.MULTILINE | re.DOTALL,
+    )
+    assert section, 'docs/SERVER.md: no "Showing the dashboard inside another application" section'
+    for needle in ('embed=1', '#/lineage/', '#/compare?runs=', 'theme=', 'SameSite=Strict'):
+        assert needle in section.group(1), f'docs/SERVER.md: the section does not mention {needle}'
+
+    threat_model = (ROOT / 'docs/THREAT_MODEL.md').read_text(encoding='utf-8')
+    assert re.search(r'^### 14\. .*[Ff]raming', threat_model, re.MULTILINE), (
+        'docs/THREAT_MODEL.md: no heading for threat 14 about framing'
+    )

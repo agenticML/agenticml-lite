@@ -155,6 +155,15 @@ Trust boundaries define the isolation model across single-tenant and multi-tenan
   - **Single writer during upgrades**: The Auto Scaling group maintains `MinSize=1`, `MaxSize=1`, and `DesiredCapacity=1`, with `AutoScalingRollingUpdate` specifying `MinInstancesInService=0` and `MaxBatchSize=1`. An existing instance terminates and detaches the data volume before a replacement instance attaches it, guaranteeing a single writer on SQLite.
   - **Crash-consistent snapshots**: Daily Amazon Data Lifecycle Manager (DLM) snapshots capture the EBS data volume while the server runs. Snapshots are crash-consistent; integrity is verified after restore with `agenticml server verify`. Point-in-time consistent backups can be taken at any time with `agenticml server backup`.
 
+### 14. Framing by another application
+
+- **Threat**: An origin listed in `--frame-ancestors` draws its own interface over or around the dashboard (clickjacking), so a user clicks on the dashboard without seeing what they click. List only origins you operate.
+- **Controls**:
+  - **Only the workspace dashboard page is frameable**: The configured origins apply to `/w/<slug>/` only. Sign-in, sign-up, invite pages, the workspace picker, `/admin/`, API responses, error responses, redirects and static files keep `frame-ancestors 'none'`, so a sign-in form is never drawn inside another page. The rest of the Content-Security-Policy is unchanged.
+  - **Origins only, set by the operator**: Each value is `scheme://host[:port]`, with `https://` for any host and `http://` only for `localhost` and `127.0.0.1`. IPv6 addresses are refused. Wildcards, `'self'` and scheme-only values are refused. The operator sets the list at startup, the server validates it there, and the policy is built once. No request, cookie or stored setting can add an origin.
+  - **Session cookie stays `SameSite=Strict`**: The session cookie (`webauth.py`, `_cookie`) is not sent in a cross-site frame, so a cross-site embedder cannot show a signed-in dashboard. Framing does not bypass sign-in.
+  - **Embed mode is presentation only**: `embed=1` hides the top bar and the Contact control. It skips no check: sign-in, roles and read-only mode apply as before.
+
 ## Out of scope
 
 The following threats are outside the system's defensive boundary:
@@ -178,7 +187,7 @@ The following threats are outside the system's defensive boundary:
 | `server/backup.py` | Consistent online snapshots, SQLite backup API, database-first ordering, and committed size truncation. |
 | `server/lineage.py` | Bounded Git bundle headers, isolated quarantine validation, immutable ref updates, and sanitized Git execution environments. |
 | `store/layout.py` | Path traversal prevention, `O_NOFOLLOW` file operations, regular file checks (`S_ISREG`), and hard link rejection. |
-| `ui/server.py` | Dashboard sessions, CSRF headers (`X-AgenticML-Request`), Origin checks, Host header validation, and role-based note editing. |
+| `ui/server.py` | Dashboard sessions, CSRF headers (`X-AgenticML-Request`), Origin checks, Host header validation, role-based note editing, and the frame policy of the workspace dashboard page (operator-set `frame-ancestors`, built once at startup; `'none'` on every other response). |
 | `auth.py` | Connection resolution (`resolve_connection`), CA bundle validation and POSIX mode checks (`load_ca_bundle`), per-exact-host insecure HTTP consent, credentials file permissions, and plain HTTP warnings. |
 | `client.py` | TLS verification enforcement, fixed-text TLS failure hints (`tls_hint`), redirect rejection without credential leakage, and body streaming. |
 
