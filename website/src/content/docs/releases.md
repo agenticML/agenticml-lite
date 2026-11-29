@@ -120,14 +120,13 @@ Run the server and dashboard inside a private network, with no Tailscale, behind
 ### Usage history and scale
 
 - **Usage history:** The server keeps one row of totals per day (accounts, active accounts, workspaces, stored and uploaded bytes, runs). `/admin` charts them, and `agenticml server stats` prints them. This works on a self-hosted server too.
-- **Capacity metrics:** With `--metrics cloudwatch`, the server sends request, error, latency, load and connection metrics to Amazon CloudWatch once a minute. They are off by default. The AWS deployment adds alarms and a CloudWatch dashboard.
-- **Autoscaling for the hosted service:** The ECS service can scale on CPU between `DesiredCount` and a new `MaxTaskCount` (1 to 4). The default, 1, keeps autoscaling off. Each task gets a database connection budget sized by the new `DbInstanceClass` parameter.
+- **Capacity metrics:** With `--metrics cloudwatch`, the server sends request, error, latency, load and connection metrics to Amazon CloudWatch once a minute. They are off by default.
 
 ---
 
 ## 3.0.0
 
-**Status:** Released Nov 17, 2026 (tag `v3.0.0`). On PyPI. The hosted service was in public preview.
+**Status:** Released Nov 17, 2026 (tag `v3.0.0`). On PyPI.
 
 Install from PyPI:
 
@@ -137,14 +136,13 @@ pip install 'agenticml-lite[system]'
 
 ### Features
 
-- **Database storage:** Server state lives in a SQL database. SQLite is used for single-process self-hosted deployments. PostgreSQL is used for multi-process or hosted deployments.
+- **Database storage:** Server state lives in a SQL database. SQLite is used for single-process self-hosted deployments. PostgreSQL is used for multi-process or multi-workspace deployments.
 - **Workspaces:** All runs, API keys, and memberships belong to isolated workspaces on a single hostname. People have a role in each workspace. Dashboard views run at `/w/<slug>/`.
 - **Workspace switcher:** Switch between workspaces from the dashboard.
-- **Hosted service:** A service on AWS at `https://app.agenticml.xyz`. It was a public preview, run on a best-effort basis with no SLA (retired December 8, 2026; see [Hosted service (retired)](/hosted/)).
-- **Firebase sign-in:** Sign in to the hosted service with Google or email and password.
-- **Self-serve sign-up:** Open sign-up was available on the hosted service while it ran.
-- **Free plan limits (as of Nov 13, 2026):** 5 GB storage, 2 GB uploads per UTC day, 600 requests per minute per workspace, 5 people (members plus pending invites), and 1 free workspace per account. Over the storage, daily upload or people limit the server answers 403. Over the request rate it answers 429 with `Retry-After`.
-- **Several server processes and S3 objects:** PostgreSQL deployments can run more than one server process. Content-addressed objects (code snapshots, media, copied artifacts) can be stored in Amazon S3. The hosted service used both.
+- **Firebase sign-in:** `--firebase-project` lets people sign in with Google or email and password, verified through Firebase (the `[firebase]` extra).
+- **Open sign-up:** `--open-signup` lets a verified Firebase sign-in create an account and a workspace.
+- **Plan limits:** The example limits file (`docs/examples/limits.json`) sets a free plan of 5 GB storage, 2 GB uploads per UTC day, 600 requests per minute per workspace, 5 people (members plus pending invites), and 1 free workspace per account. Over the storage, daily upload or people limit the server answers 403. Over the request rate it answers 429 with `Retry-After`.
+- **Several server processes and S3 objects:** PostgreSQL deployments can run more than one server process. Content-addressed objects (code snapshots, media, copied artifacts) can be stored in Amazon S3.
 - **Metric summaries:** The server keeps a summary of each metric series in the database, so the runs list can sort and filter by metric.
 - **Automatic data conversion:** A 2.x data directory converts to the 3.0 database on first start. Converted runs belong to the `default` workspace.
 - **Client support window:** By default the server requires client version 2.2 or newer. Older clients get HTTP 426 and must update.
@@ -157,7 +155,6 @@ pip install 'agenticml-lite[system]'
 - [Syncing runs](/server/sync/)
 - [Backups and restore](/server/backups/)
 - [Upgrades and troubleshooting](/server/upgrade/)
-- [Hosted service (retired)](/hosted/)
 
 ---
 
@@ -213,7 +210,7 @@ Version 2.0 was merged to `dev` in pull requests from Nov 3 to Nov 5, 2026, and 
 
 ### Breaking changes
 
-- **Old sync removed:** Sync to the old hosted service (`api.agenticml.xyz`) was removed.
+- **Old sync removed:** Sync to the old default host (`api.agenticml.xyz`) was removed.
 - **No default host:** `agenticml login` needs `--host` the first time.
 - **Python 3.9 dropped:** Requires Python 3.10 or newer.
 - **No Docker deployment:** The server ships only as a Python package. Docker images and compose files were removed.
@@ -238,7 +235,7 @@ Version 1.0.0 was the first release on PyPI. Version 3.0.0 replaces it.
 
 ### Retired
 
-- **Old hosted sync retired:** The `login` and `sync` commands in 1.0.0 default to `https://api.agenticml.xyz`, a service that has been retired. Sync from 1.0.0 no longer works, and old guides that use that host no longer apply. Version 1.0.0 cannot sync to a 2.x or 3.0 server.
+- **Old default host gone:** The `login` and `sync` commands in 1.0.0 default to `https://api.agenticml.xyz`, a host that no longer answers. Sync from 1.0.0 no longer works, and old guides that use that host no longer apply. Version 1.0.0 cannot sync to a 2.x or 3.0 server.
 
 ### Documentation
 

@@ -8,12 +8,16 @@ import starlightLinksValidator from 'starlight-links-validator';
 // There is no base: links inside pages start with / and carry no prefix.
 export default defineConfig({
 	site: 'https://agenticml.xyz',
-	// The hosted service was retired (package 43). Its pages redirect to the retirement page.
+	// Old links to pages that no longer exist land on the server docs.
 	redirects: {
-		'/hosted/quickstart/': '/hosted/',
-		'/hosted/keys/': '/hosted/',
-		'/hosted/workspaces/': '/hosted/',
-		'/hosted/status/': '/hosted/',
+		'/hosted/': '/server/',
+		'/hosted/quickstart/': '/server/',
+		'/hosted/keys/': '/server/',
+		'/hosted/workspaces/': '/server/',
+		'/hosted/status/': '/server/',
+		'/legal/terms/': '/server/',
+		'/legal/privacy/': '/server/',
+		'/legal/acceptable-use/': '/server/',
 	},
 	integrations: [
 		starlight({
@@ -46,7 +50,6 @@ export default defineConfig({
 				{ label: 'On-prem server', items: [{ autogenerate: { directory: 'server' } }] },
 				{ label: 'Reference', items: [{ autogenerate: { directory: 'reference' } }] },
 				{ label: 'Releases', slug: 'releases' },
-				{ label: 'Legal', items: [{ autogenerate: { directory: 'legal' } }] },
 			],
 		}),
 	],

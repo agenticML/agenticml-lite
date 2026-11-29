@@ -96,12 +96,12 @@ def test_external_links_keeps_only_real_deduplicated_urls(tmp_path):
         "a.md": (
             "See [x](https://real.sample.org/page) and https://github.com/agenticML/agenticml-lite/issues.\n"
             "Again https://github.com/agenticML/agenticml-lite/issues, and **https://other.dev/path**.\n"
-            "Placeholders: https://<hostname>/x https://app.agenticml.xyz/w/<slug>/runs https://aml.example.com\n"
+            "Placeholders: https://<hostname>/x https://aml.example.com/w/<slug>/runs https://aml.example.com\n"
             "https://example.com/y http://127.0.0.1:6006 http://localhost:8080/ https://x.example/z\n"
             "https://agenticml.lab.internal https://agenticml.lab.internal:8443/x "
             "https://app.example.test/a https://foo.invalid https://my.localhost/\n"
             "`pip install git+https://github.com/agenticML/agenticml-lite`\n"
-            "Ours: https://app.agenticml.xyz/login https://api.agenticml.xyz https://docs.agenticml.xyz/a "
+            "Ours: https://api.agenticml.xyz https://docs.agenticml.xyz/a "
             "https://agenticml.github.io/agenticml-lite/hosted/ https://agenticml.xyz/hosted/ https://www.agenticml.xyz/\n"
             "Elided https://... and https://<machine>\n"
             "Raw: https://raw.githubusercontent.com/agenticML/agenticml-lite/main/deploy/systemd/a.service "
@@ -261,8 +261,9 @@ def test_main_usage_errors_exit_two(tmp_path, capsys):
     assert exc.value.code == 2
 
 
-def test_the_retired_app_host_is_still_ignored():
-    assert "app.agenticml.xyz" in monitor.IGNORED_HOSTS
+def test_the_app_host_is_not_ignored():
+    # No page links to it any more, so a new link to it must be checked like any other.
+    assert "app.agenticml.xyz" not in monitor.IGNORED_HOSTS
 
 
 # ----------------------------------------------------------------- workflow

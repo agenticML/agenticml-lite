@@ -29,10 +29,8 @@ LINK_ATTEMPTS = 3  # the first try and two retries
 LINK_DELAY = 2
 
 # Our own hosts: the docs site's internal links are checked at build time.
-# app.agenticml.xyz is the retired hosted service (package 43); history pages
-# still name it. api.agenticml.xyz is an example host in the docs, not a service.
+# api.agenticml.xyz is an example host in the docs, not a service.
 IGNORED_HOSTS = frozenset({
-    "app.agenticml.xyz",
     "api.agenticml.xyz",
     "docs.agenticml.xyz",
     "agenticml.github.io",

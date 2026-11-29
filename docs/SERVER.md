@@ -4,7 +4,7 @@
 
 It runs in two modes from the same codebase:
 - **Self-hosted**: runs on your own hardware or VM. Server state lives in SQLite, run files and objects on local disk. One workspace (`default`) is configured by default; operators can create more. No external dependencies, no Docker container required.
-- **Hosted**: a multi-workspace deployment mode, for example on AWS. Server state lives in PostgreSQL (for example Amazon RDS), content-addressed objects in Amazon S3, run files and shadow Git lineage on shared file storage (for example Amazon EFS). Multiple server processes run behind a load balancer on a single hostname with Firebase authentication. Our own hosted service used this mode until it was retired; the reference files are in `deploy/aws/`.
+- **Hosted**: a multi-workspace deployment mode, for example on AWS. Server state lives in PostgreSQL (for example Amazon RDS), content-addressed objects in Amazon S3, run files and shadow Git lineage on shared file storage (for example Amazon EFS). Multiple server processes run behind a load balancer on a single hostname with Firebase authentication.
 
 ## Architecture
 
@@ -118,8 +118,6 @@ agenticml server serve --contact-email help@lab.example.org ...
 # No button at all
 agenticml server serve --contact-email off ...
 ```
-
-The AWS template in `deploy/aws/` sets `contact@agenticml.xyz` through the `ContactEmail` stack parameter, so a deployment from it runs with a **Contact us** button.
 
 ## Private network (no Tailscale)
 
@@ -501,7 +499,7 @@ Enforce storage and traffic limits per workspace using `--limits`:
 agenticml server serve --limits /etc/agenticml-limits.json
 ```
 
-Example limits configuration file (also shipped as `docs/examples/limits.json`; `deploy/aws/limits.json` is the hosted one):
+Example limits configuration file (also shipped as `docs/examples/limits.json`):
 
 ```json
 {
@@ -778,7 +776,7 @@ A custom CA bundle replaces default system root certificates. Save the bundle pe
 
 Every append, atomic write, and object put on the server does `os.fsync` plus a directory fsync. That is the main extra cost when `<data>` is on EFS or another network filesystem. `server/tmp` and `store` must already be on the same filesystem (the server refuses to start otherwise). Run a single server process per data directory when using SQLite. NFSv4 emulates `flock` on `server.lock`; AWS documents NFSv4.1 (`nfsvers=4.1`) for EFS, and that is the recommended mount.
 
-The first two tables below were measured on local NVMe, then again with a modelled fsync delay injected **only in the benchmark's server process**. They are modelled numbers, not measurements on real EFS. 5 ms and 20 ms are assumptions for typical EFS commit latency on small writes. The real-EFS table (measured on the hosted service's filesystem settings, Nov 16, 2026) comes after them. Recommendations below are from **1 and 8 clients only**; larger N is unmeasured.
+The first two tables below were measured on local NVMe, then again with a modelled fsync delay injected **only in the benchmark's server process**. They are modelled numbers, not measurements on real EFS. 5 ms and 20 ms are assumptions for typical EFS commit latency on small writes. The real-EFS table (measured on a real EFS file system, Nov 16, 2026) comes after them. Recommendations below are from **1 and 8 clients only**; larger N is unmeasured.
 
 The first published tables held a process-wide `objects_lock` across each object PUT's temp-file `fsync`, rename, and directory fsync. After those runs, object writes fsync the private temp file with no lock held, then take one lock per `objects/<hh>` prefix only for the unsafe-destination check, the already-present check, `mkdir`, `os.replace`, and the directory fsync. The 20 ms 1-client and 8-client configs and the local 8-client config were re-run after that change. Before/after rows below use the numbers already published here as **before**. The local 1-client and both 5 ms rows were not re-run (labelled pre-change). Every before/after row is a single run with unquantified noise. The before and after runs were not on guaranteed identical machine state.
 
@@ -788,7 +786,7 @@ The first published tables held a process-wide `objects_lock` across each object
 
 ### Real EFS (Fargate, us-east-2)
 
-Measured on Nov 16, 2026 on a restored copy of the hosted filesystem (see the restore drill in `deploy/aws/README.md`), with the same settings as production: General Purpose, Elastic throughput, encrypted, mounted over TLS through an access point.
+Measured on Nov 16, 2026 on an EFS file system with these settings: General Purpose, Elastic throughput, encrypted, mounted over TLS through an access point.
 
 **Environment:** Fargate ARM64, 4 vCPU and 16 GB visible (task size 4096/8192), Python 3.12.12, us-east-2b. NFS 4.1 with `rsize`/`wsize` 1 MiB, `hard`, `noresvport`, `timeo=600`, `retrans=2`. `scripts/bench_server.py` from commit `0bd558d`, default workload above. The task ran for about 3 minutes. Each configuration was run 3 times. Cells show the median with the range of the 3 runs.
 

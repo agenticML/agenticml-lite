@@ -19,8 +19,7 @@ from the next release.
 
 agenticml-lite is local-first experiment tracking for machine learning. Runs
 are plain files under `~/.agenticml` on your machine, and nothing leaves it
-unless you sync. When you want a shared dashboard, you can run your own server
-or use the hosted service, which is in public preview at app.agenticml.xyz.
+unless you sync. When you want a shared dashboard, you can run your own server.
 
 ## What this blog covers
 
@@ -34,8 +33,6 @@ and moving runs between machines.
   from Python, then open it in the dashboard.
 - [On-prem server](/server/): run the server on your own hardware, inside your
   network or in your AWS account, for a shared dashboard and sync.
-- [Hosted service](/hosted/): sign in at app.agenticml.xyz and sync your runs
-  without running a server.
 - [Releases](/releases/): what each version added and how to install it.
 - [GitHub Discussions](https://github.com/agenticML/agenticml-lite/discussions):
   questions, ideas and feedback.

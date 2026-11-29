@@ -1,8 +1,6 @@
 // Checks every built page for horizontal overflow at 375px, light and dark.
-// Also checks that no built page links to the retired hosted service
-// (https://app.agenticml.xyz), except /hosted/, /legal/*, /blog/* and
-// /releases/, and that the four old /hosted/* pages redirect to /hosted/
-// (package 43).
+// Also checks that no built page links to app.agenticml.xyz and that the eight
+// old /hosted/* and /legal/* pages redirect to /server/ (package 43).
 // Also checks the Contact us button (package 37.1): every page has it, and on
 // the home page and the Python SDK guide the open panel causes no overflow in
 // either theme and its mailto: link carries the address and the page title.
@@ -38,11 +36,12 @@ const SITE_ORIGIN = 'https://agenticml.xyz';
 const WIDTH = 375;
 const HEIGHT = 812;
 const THEMES = ['light', 'dark'];
-const RETIRED_APP_URL = /href="https?:\/\/app\.agenticml\.xyz[^"]*"/;
-// Built pages (paths relative to dist/) that may still link to the retired
-// hosted service: its retirement page, the legal pages, the blog and the release notes.
-const RETIRED_APP_ALLOWED = [/^hosted\/index\.html$/, /^legal\//, /^blog\//, /^releases\/index\.html$/];
-const REDIRECTED_PAGES = ['quickstart', 'keys', 'workspaces', 'status'];
+const APP_URL = /app\.agenticml\.xyz/;
+// Built pages (paths relative to dist/) that redirect to /server/.
+const REDIRECTED_PAGES = [
+	'hosted', 'hosted/quickstart', 'hosted/keys', 'hosted/workspaces', 'hosted/status',
+	'legal/terms', 'legal/privacy', 'legal/acceptable-use',
+];
 const SAMPLE_PAGES = [`${BASE}/`, `${BASE}/guides/python-sdk/`];
 const RSS_PAGES = [`${BASE}/`, `${BASE}/blog/`];
 const CONTACT_EMAIL = 'contact@agenticml.xyz';
@@ -357,8 +356,8 @@ async function checkLandingReducedMotion(browser, origin) {
 	}
 }
 
-// The hosted service was retired (package 43): only a few pages may still link
-// to it, and its old sub-pages redirect to /hosted/.
+// No page names app.agenticml.xyz, and the old hosted and legal pages redirect
+// to /server/ (package 43).
 async function htmlFiles(dir) {
 	const found = [];
 	for (const entry of await readdir(dir, { withFileTypes: true })) {
@@ -369,24 +368,22 @@ async function htmlFiles(dir) {
 	return found;
 }
 
-async function checkNoRetiredAppLinks() {
+async function checkNoAppLinksAndRedirects() {
 	const files = await htmlFiles(DIST);
 	if (files.length === 0) problems.push('no built pages found in dist/');
 	for (const file of files) {
 		const rel = file.slice(DIST.length + 1).split(sep).join('/');
-		if (RETIRED_APP_ALLOWED.some((pattern) => pattern.test(rel))) continue;
-		const match = RETIRED_APP_URL.exec(await readFile(file, 'utf8'));
-		if (match) problems.push(`${rel}: links to the retired hosted service (${match[0]})`);
+		if (APP_URL.test(await readFile(file, 'utf8'))) problems.push(`${rel}: names app.agenticml.xyz`);
 	}
 	for (const name of REDIRECTED_PAGES) {
 		let html;
 		try {
-			html = await readFile(join(DIST, 'hosted', name, 'index.html'), 'utf8');
+			html = await readFile(join(DIST, name, 'index.html'), 'utf8');
 		} catch {
-			problems.push(`hosted/${name}/index.html: redirect page missing from dist/`);
+			problems.push(`${name}/index.html: redirect page missing from dist/`);
 			continue;
 		}
-		if (!/http-equiv="refresh"[^>]*url=\/hosted\//.test(html)) problems.push(`hosted/${name}/index.html: does not redirect to /hosted/`);
+		if (!/http-equiv="refresh"[^>]*url=\/server\//.test(html)) problems.push(`${name}/index.html: does not redirect to /server/`);
 	}
 }
 
@@ -402,7 +399,7 @@ try {
 	if (paths.length <= 1) fail('no pages found in dist/sitemap-*.xml');
 	pageCount = paths.length;
 	await checkBlog(paths);
-	await checkNoRetiredAppLinks();
+	await checkNoAppLinksAndRedirects();
 	if (!paths.includes(LANDING)) problems.push(`${LANDING}: landing page missing from the sitemap`);
 	for (const theme of THEMES) {
 		for (const width of [WIDTH, WIDE]) await checkLandingAt(browser, origin, width, theme);

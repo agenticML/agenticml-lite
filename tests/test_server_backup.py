@@ -139,7 +139,7 @@ def test_postgres_without_files_only_is_refused_with_the_dump_command(tmp_path, 
     err = capsys.readouterr().err
     assert code == 1
     assert 'pg_dump --format=custom "$DATABASE_URL" > ' + str(target / 'server.dump') in err
-    assert '--files-only' in err and 'RDS automated snapshots' in err
+    assert '--files-only' in err and 'On Amazon RDS, automated snapshots cover the database' in err
     assert 's3cret-pw' not in err and url not in err
     assert not target.exists() and not data.exists()
 

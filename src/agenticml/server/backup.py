@@ -34,7 +34,7 @@ from .workspaces import store_root
 VERSION = 1
 _CHUNK = 1024 * 1024
 _S3_NOTE = ('objects are in S3 and were not copied; bucket versioning and AWS Backup '
-            'cover them (the hosted deployment enables both)')
+            'cover them (turn both on for the bucket)')
 
 
 class BackupError(ValueError):
@@ -45,7 +45,7 @@ def pg_dump_note(to):
     return ('Postgres backups need a database dump taken first. Run:\n'
             f'  pg_dump --format=custom "$DATABASE_URL" > {shlex.quote(str(Path(to) / "server.dump"))}\n'
             'then run this command again with --files-only. '
-            'In the hosted service, RDS automated snapshots cover the database.')
+            'On Amazon RDS, automated snapshots cover the database.')
 
 
 class _Writer:
