@@ -11,6 +11,15 @@
 // header and the mobile menu show no RSS icon (a link to the raw XML), while
 // the page <head> keeps the RSS alternate link for feed readers.
 //
+// Also checks the landing page / (package 42.4): the hero's Sign up link, the
+// Docs header link (wide header; mobile menu on a docs page), the blog cards and their
+// links, alt text and size on every image in the page, no horizontal overflow
+// at 1280px in either theme, that the hero's "Watch the demo" button (a
+// <details> whose summary is the screenshot) leaves the demo GIF unrequested
+// on load and when scrolling the whole page, but requests and shows it once
+// the visitor clicks it, and that "reduce motion" shows the still image and
+// never requests the GIF.
+//
 // Run after `npm run build`: npm run check:overflow
 import { createServer } from 'node:http';
 import { readFile, readdir, stat } from 'node:fs/promises';
@@ -216,6 +225,134 @@ async function checkRssLinks(page, path) {
 	}
 }
 
+const LANDING = `${BASE}/`;
+const WIDE = 1280;
+const SIGN_UP_URL = 'https://app.agenticml.xyz/login#signup';
+const DOCS_LINK = '/getting-started/quickstart/';
+
+// The landing page at one width and theme. `origin` is the local server.
+async function checkLandingAt(browser, origin, width, theme) {
+	const label = `${LANDING} (${theme}, ${width}px)`;
+	const context = await browser.newContext({ viewport: { width, height: HEIGHT }, colorScheme: theme });
+	await context.addInitScript((t) => localStorage.setItem('starlight-theme', t), theme);
+	const page = await context.newPage();
+	const gifRequests = [];
+	page.on('request', (request) => {
+		if (new URL(request.url()).pathname.endsWith('.gif')) gifRequests.push(request.url());
+	});
+	try {
+		await page.goto(origin + LANDING, { waitUntil: 'load' });
+		const result = await page.evaluate(() => ({
+			scrollWidth: document.documentElement.scrollWidth,
+			signUp: [...document.querySelectorAll('.hero .actions a')].find((a) => a.textContent.trim() === 'Sign up free')?.getAttribute('href'),
+			docs: [...document.querySelectorAll('header .social-icons a.header-link')].filter((a) => a.textContent.trim() === 'Docs').map((a) => a.getAttribute('href')),
+			posts: [...document.querySelectorAll('.blog-teaser .post a.post-title')].map((a) => a.getAttribute('href')),
+			images: [...document.querySelectorAll('.main-frame img')].map((img) => ({
+				src: img.getAttribute('src') ?? '',
+				alt: (img.getAttribute('alt') ?? '').trim(),
+				width: img.getAttribute('width'),
+				height: img.getAttribute('height'),
+				loading: img.getAttribute('loading'),
+				poster: img.classList.contains('poster'),
+			})),
+		}));
+		if (result.scrollWidth > width) problems.push(`${label}: scrollWidth ${result.scrollWidth} > ${width}`);
+		if (result.signUp !== SIGN_UP_URL) problems.push(`${label}: hero Sign up link is "${result.signUp}", expected ${SIGN_UP_URL}`);
+		if (width >= WIDE) {
+			// The header shows the links from 50rem up; below that they are in the mobile menu.
+			if (result.docs.length !== 1 || result.docs[0] !== DOCS_LINK) {
+				problems.push(`${label}: expected one Docs header link to ${DOCS_LINK}, found ${JSON.stringify(result.docs)}`);
+			} else if (!(await page.locator('header .social-icons a.header-link', { hasText: 'Docs' }).isVisible())) {
+				problems.push(`${label}: Docs header link is not visible`);
+			}
+		}
+		if (result.posts.length === 0) problems.push(`${label}: no blog card`);
+		for (const href of result.posts) {
+			if (!(await resolveFile(new URL(href, origin).pathname))) problems.push(`${label}: blog card link ${href} is not a built page`);
+		}
+		if (result.images.length === 0) problems.push(`${label}: no images found`);
+		for (const img of result.images) {
+			if (!img.alt) problems.push(`${label}: image ${img.src} has no alt text`);
+			if (!img.width || !img.height) problems.push(`${label}: image ${img.src} has no width and height`);
+		}
+		const gif = result.images.find((img) => img.src.endsWith('.gif'));
+		if (!gif) problems.push(`${label}: demo GIF not found`);
+		else if (gif.loading !== 'lazy') problems.push(`${label}: demo GIF is not loading="lazy"`);
+		const poster = result.images.find((img) => img.poster);
+		if (!poster) problems.push(`${label}: hero poster image not found`);
+		else if (!poster.alt || !poster.width || !poster.height) problems.push(`${label}: hero poster image lacks alt, width or height`);
+		const summary = page.locator('.hero-media summary');
+		if (!(await summary.isVisible()) || !(await summary.innerText()).includes('Watch the demo')) problems.push(`${label}: hero summary does not show "Watch the demo"`);
+		// Not requested on load or while scrolling the whole page; requested on clicking.
+		await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+		await page.waitForTimeout(500);
+		if (gifRequests.length > 0) problems.push(`${label}: the demo GIF was requested before it was opened: ${gifRequests.join(', ')}`);
+		await page.evaluate(() => window.scrollTo(0, 0));
+		await summary.click();
+		await page.waitForFunction(() => document.querySelector('.hero-media picture img')?.complete === true, null, { timeout: 10000 }).catch(() => {});
+		if (gifRequests.length === 0) problems.push(`${label}: the demo GIF was not requested after clicking "Watch the demo"`);
+		const open = await page.evaluate(() => {
+			const img = document.querySelector('.hero-media picture img');
+			const box = img?.getBoundingClientRect();
+			return {
+				open: document.querySelector('.hero-media details')?.open === true,
+				shown: !!img && img.currentSrc.endsWith('.gif') && img.naturalWidth > 0 && box.width > 0 && box.height > 0,
+				posterHidden: getComputedStyle(document.querySelector('.hero-media .poster')).display === 'none',
+				scrollWidth: document.documentElement.scrollWidth,
+			};
+		});
+		if (!open.open || !open.shown) problems.push(`${label}: the demo GIF is not shown after clicking "Watch the demo"`);
+		if (!open.posterHidden) problems.push(`${label}: the poster is still shown while the demo is open`);
+		if (open.scrollWidth > width) problems.push(`${label}: demo open, scrollWidth ${open.scrollWidth} > ${width}`);
+	} finally {
+		await context.close();
+	}
+}
+
+// The mobile menu is only on pages with a sidebar, and the splash home page has
+// none (it has no menu button at all), so the Docs link in the mobile menu is
+// checked on a docs page.
+async function checkMobileMenuDocsLink(browser, origin, theme) {
+	const path = `${BASE}/getting-started/quickstart/`;
+	const label = `${path} (${theme}, ${WIDTH}px)`;
+	const context = await browser.newContext({ viewport: { width: WIDTH, height: HEIGHT }, colorScheme: theme });
+	await context.addInitScript((t) => localStorage.setItem('starlight-theme', t), theme);
+	const page = await context.newPage();
+	try {
+		await page.goto(origin + path, { waitUntil: 'load' });
+		await page.locator('button.sl-menu-button').click();
+		const docs = page.locator('#starlight__sidebar .mobile-preferences a.header-link', { hasText: 'Docs' });
+		if (!(await docs.isVisible())) problems.push(`${label}: Docs link is not visible in the mobile menu`);
+		else if ((await docs.getAttribute('href')) !== DOCS_LINK) problems.push(`${label}: mobile menu Docs link is not ${DOCS_LINK}`);
+		const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+		if (scrollWidth > WIDTH) problems.push(`${label}: mobile menu open, scrollWidth ${scrollWidth} > ${WIDTH}`);
+	} finally {
+		await context.close();
+	}
+}
+
+// "Reduce motion": the still image is used and the GIF is never requested.
+async function checkLandingReducedMotion(browser, origin) {
+	const context = await browser.newContext({ viewport: { width: WIDE, height: HEIGHT }, reducedMotion: 'reduce' });
+	const page = await context.newPage();
+	const gifs = [];
+	page.on('request', (request) => {
+		if (new URL(request.url()).pathname.endsWith('.gif')) gifs.push(request.url());
+	});
+	try {
+		await page.goto(origin + LANDING, { waitUntil: 'load' });
+		await page.locator('.hero-media summary').click();
+		await page.waitForFunction(() => document.querySelector('.hero-media picture img')?.complete === true, null, { timeout: 10000 }).catch(() => {});
+		await page.waitForTimeout(500);
+		const shown = await page.evaluate(() => document.querySelector('.hero-media picture img')?.currentSrc ?? '');
+		if (!shown) problems.push(`${LANDING} (reduced motion): no image is shown after opening the demo`);
+		if (shown.endsWith('.gif')) problems.push(`${LANDING} (reduced motion): the GIF is shown instead of the still image`);
+		if (gifs.length > 0) problems.push(`${LANDING} (reduced motion): the GIF was requested: ${gifs.join(', ')}`);
+	} finally {
+		await context.close();
+	}
+}
+
 const server = await startServer();
 const origin = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch();
@@ -228,6 +365,12 @@ try {
 	if (paths.length <= 1) fail('no pages found in dist/sitemap-*.xml');
 	pageCount = paths.length;
 	await checkBlog(paths);
+	if (!paths.includes(LANDING)) problems.push(`${LANDING}: landing page missing from the sitemap`);
+	for (const theme of THEMES) {
+		for (const width of [WIDTH, WIDE]) await checkLandingAt(browser, origin, width, theme);
+		await checkMobileMenuDocsLink(browser, origin, theme);
+	}
+	await checkLandingReducedMotion(browser, origin);
 
 	for (const theme of THEMES) {
 		const context = await browser.newContext({

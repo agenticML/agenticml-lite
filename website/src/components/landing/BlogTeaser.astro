@@ -1,0 +1,90 @@
+---
+// The newest blog posts (package 42.1). Reads the docs collection directly and
+// does not use a starlight-blog internal API: a post is a docs entry under
+// blog/ with a date. Dates are formatted in UTC, as on the blog.
+import { getCollection } from 'astro:content';
+
+const LIMIT = 3;
+
+const entries = await getCollection('docs', ({ id, data }) => {
+	if (!id.startsWith('blog/') || id === 'blog/index') return false;
+	return import.meta.env.MODE !== 'production' || !data.draft;
+});
+const posts = entries
+	.filter((entry) => entry.data.date instanceof Date)
+	.sort((a, b) => b.data.date.getTime() - a.data.date.getTime() || a.data.title.localeCompare(b.data.title))
+	.slice(0, LIMIT);
+
+const formatDate = (date: Date) =>
+	date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+---
+
+{
+	posts.length > 0 && (
+		<>
+			<ul class="blog-teaser not-content">
+				{posts.map((post) => (
+					<li class="post">
+						<time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+						<a class="post-title" href={`/${post.id}/`}>{post.data.title}</a>
+						{post.data.excerpt && <p class="excerpt">{post.data.excerpt}</p>}
+					</li>
+				))}
+			</ul>
+			<p class="all-posts">
+				<a href="/blog/">All posts</a>
+			</p>
+		</>
+	)
+}
+
+<style>
+	.blog-teaser {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+		gap: 1rem;
+	}
+	.post {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		min-width: 0;
+		padding: 1rem 1.25rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.75rem;
+		background-color: var(--sl-color-black);
+	}
+	.post:hover,
+	.post:focus-within {
+		border-color: var(--sl-color-accent);
+	}
+	time {
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-3);
+	}
+	.post-title {
+		font-size: var(--sl-text-lg);
+		font-weight: 600;
+		line-height: var(--sl-line-height-headings);
+		color: var(--sl-color-white);
+		text-decoration: none;
+		overflow-wrap: anywhere;
+	}
+	.post-title:hover {
+		color: var(--sl-color-text-accent);
+	}
+	.excerpt {
+		margin: 0;
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-2);
+		overflow-wrap: anywhere;
+	}
+	.all-posts {
+		margin: 1rem 0 0;
+		font-size: var(--sl-text-sm);
+		font-weight: 600;
+	}
+</style>

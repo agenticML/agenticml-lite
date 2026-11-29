@@ -582,6 +582,69 @@ def test_firebase_tabs_switch_with_arrow_keys(page, firebase_ui):
     expect(page.get_by_role("heading", name=SIGN_IN_TITLE, exact=True)).to_be_visible()
 
 
+def _expect_tab(page, mode):
+    signing_up = mode == "signup"
+    sign_in_tab = page.get_by_role("tab", name="Sign in", exact=True)
+    sign_up_tab = page.get_by_role("tab", name="Sign up", exact=True)
+    title = SIGN_UP_TITLE if signing_up else SIGN_IN_TITLE
+    expect(page.get_by_role("heading", name=title, exact=True)).to_be_visible()
+    expect(sign_in_tab).to_have_attribute("aria-selected", str(not signing_up).lower())
+    expect(sign_up_tab).to_have_attribute("aria-selected", str(signing_up).lower())
+    expect(page.locator("#email-login button[type=submit]")).to_have_text(
+        "Sign up" if signing_up else "Sign in")
+    forgot = expect(page.get_by_role("button", name="Forgot password?", exact=True))
+    if signing_up:
+        forgot.to_be_hidden()
+    else:
+        forgot.to_be_visible()
+
+
+def test_firebase_login_hash_signup_opens_the_sign_up_tab(page, firebase_ui):
+    stub_vendor(page)
+    page.goto(f"{firebase_ui['url']}/login#signup")
+    wait_ready(page)
+    _expect_tab(page, "signup")
+    # The hash stays in the address bar.
+    assert page.url == f"{firebase_ui['url']}/login#signup"
+    # The tabs still switch.
+    page.get_by_role("tab", name="Sign in", exact=True).click()
+    _expect_tab(page, "signin")
+
+
+@pytest.mark.parametrize("path", [
+    "/login", "/login#other", "/login#signup2", "/login#SIGNUP", "/login#signup=1",
+    "/login?x=1#signup-now",
+], ids=["plain", "other-hash", "longer-hash", "upper-case", "hash-with-value", "query-and-longer-hash"])
+def test_firebase_login_without_exact_signup_hash_opens_sign_in(page, firebase_ui, path):
+    stub_vendor(page)
+    page.goto(f"{firebase_ui['url']}{path}")
+    wait_ready(page)
+    _expect_tab(page, "signin")
+
+
+def test_firebase_login_hash_signup_works_without_firebase_config(page, firebase_ui):
+    page.allow_http_errors = True
+    page.route(
+        re.compile(r"/auth/firebase/config$"),
+        lambda route: route.fulfill(
+            status=503, content_type="application/json", body='{"error":"off"}'))
+    stub_vendor(page)
+    page.goto(f"{firebase_ui['url']}/login#signup")
+    expect(page.get_by_role("alert")).to_be_visible()
+    _expect_tab(page, "signup")
+
+
+@pytest.mark.parametrize("path", ["/invite#signup", "/invite#token=abc"],
+                         ids=["signup-hash", "token-hash"])
+def test_firebase_invite_opens_on_sign_in(page, firebase_ui, path):
+    stub_vendor(page)
+    page.goto(f"{firebase_ui['url']}{path}")
+    wait_ready(page)
+    _expect_tab(page, "signin")
+    # The invite page still clears its fragment.
+    assert page.url == f"{firebase_ui['url']}/invite"
+
+
 def test_firebase_tabs_and_show_password_work_without_firebase_config(page, firebase_ui):
     page.allow_http_errors = True
     page.route(

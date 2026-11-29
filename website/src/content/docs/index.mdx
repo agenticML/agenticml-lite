@@ -1,68 +1,103 @@
 ---
-title: Experiment tracking for machine learning
-description: Track ML runs as files on disk with a local dashboard. Sync to a self-hosted server or the hosted service preview when you want to share.
+title: Experiment tracking that starts on your laptop
+description: Log training runs as plain files, compare them in a local dashboard, and share them on the hosted service or your own server. MIT licensed.
 template: splash
+head:
+  - tag: meta
+    attrs:
+      property: og:image
+      content: https://agenticml.xyz/social-preview.png
+  - tag: meta
+    attrs:
+      name: twitter:image
+      content: https://agenticml.xyz/social-preview.png
 hero:
-  tagline: Track every training run as files on disk and browse them in a local dashboard. Local tracking needs no server, database, or Docker. Sync to your own server or the hosted service preview to share runs with a team.
+  tagline: Log every training run as plain files, compare runs side by side in a local dashboard, and share them with your team on the hosted service or your own server. Open source, MIT licensed.
   actions:
-    - text: Get started
-      link: /getting-started/quickstart/
+    - text: Sign up free
+      link: https://app.agenticml.xyz/login#signup
       icon: right-arrow
-    - text: Sign in to the hosted service
-      link: https://app.agenticml.xyz
-      icon: external
+    - text: Read the docs
+      link: /getting-started/quickstart/
       variant: secondary
-    - text: View on GitHub
+    - text: GitHub
       link: https://github.com/agenticML/agenticml-lite
       icon: github
       variant: minimal
 ---
 
-import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import BlogTeaser from '../../components/landing/BlogTeaser.astro';
+import Cta from '../../components/landing/Cta.astro';
+import HeroMedia from '../../components/landing/HeroMedia.astro';
 
-Install the package from PyPI:
+<div class="landing">
+
+<HeroMedia />
 
 ```bash
 pip install agenticml-lite
+agenticml run train.py
 ```
 
-Version 3.0.0 added workspaces and the hosted service to the self-hosted server; the current version is 3.4.0. To also sample CPU, memory and disk metrics, install the `system` extra:
-
-```bash
-pip install 'agenticml-lite[system]'
-```
+No code changes. Your args, code and model are captured, and so are system metrics when you add the `system` extra. Then run `agenticml ui`.
 
 ## Three ways to use it
 
-<CardGrid>
-	<LinkCard title="Local" description="Runs are plain files on your machine. Nothing is sent anywhere. Start with the quickstart." href="/getting-started/quickstart/" />
-	<LinkCard title="On-prem server" description="Run the server on your own hardware, inside your network, or in your AWS account, for a shared dashboard and sync." href="/server/" />
-	<LinkCard title="Hosted service (public preview)" description="We run the server for you. Sign in at app.agenticml.xyz and sync your runs. Best effort, no SLA." href="/hosted/" />
-</CardGrid>
+<div class="landing-ways">
+	<Card title="Local" icon="laptop">
+		Free. Runs are plain files on your machine, and nothing leaves it unless you sync.
+
+		[Start with the quickstart](/getting-started/quickstart/)
+	</Card>
+	<Card title="Self-hosted server" icon="server">
+		Run the server on your own hardware, inside your network, or in your AWS account.
+
+		[Self-hosted server](/server/)
+	</Card>
+	<Card title="Hosted service" icon="rocket">
+		Public preview with a free plan and no paid plan yet. Best effort, no SLA.
+
+		[About the hosted service](/hosted/)
+
+		[Sign up free](https://app.agenticml.xyz/login#signup)
+	</Card>
+</div>
 
 ## Why agenticml-lite
 
 <CardGrid>
-	<LinkCard title="Local-first" description="Metrics, config, code, and media are written to plain files under ~/.agenticml. Nothing leaves your machine unless you sync." href="/reference/storage/" />
-	<LinkCard title="Zero-code tracking" description="agenticml run train.py captures args, code, PyTorch components, and TensorBoard logs without editing your script." href="/guides/zero-code/" />
-	<LinkCard title="Built-in dashboard" description="agenticml ui serves charts, media, and per-run notes on localhost, straight from the files." href="/guides/dashboard/" />
+	<LinkCard title="Local-first" description="Metrics, config, code and media are written to plain files under ~/.agenticml. Nothing leaves your machine unless you sync." href="/reference/storage/" />
+	<LinkCard title="Zero-code tracking" description="agenticml run train.py captures args, code, PyTorch components and TensorBoard logs without editing your script." href="/guides/zero-code/" />
+	<LinkCard title="Compare runs in the dashboard" description="agenticml ui serves your runs, charts and media on localhost, straight from the files." href="/guides/dashboard/" />
+	<LinkCard title="Import from TensorBoard, MLflow, W&B and CSV" description="Copy the runs you already have into the local store, then browse and sync them." href="/guides/import/" />
 	<LinkCard title="Fast and small" description="About 3 µs per log() call and about 8 bytes per scalar point on disk." href="/reference/storage/" />
+	<LinkCard title="Open source" description="MIT licensed. Read the code, run it, and send fixes on GitHub." href="https://github.com/agenticML/agenticml-lite" />
 </CardGrid>
 
-## Start here
+## From the blog
+
+<BlogTeaser />
+
+## Documentation
 
 <CardGrid>
 	<LinkCard title="Installation" description="Install agenticml-lite and its optional extras." href="/getting-started/installation/" />
 	<LinkCard title="Quickstart" description="Track your first run in under a minute." href="/getting-started/quickstart/" />
 	<LinkCard title="Zero-code runs" description="Track an existing script with agenticml run." href="/guides/zero-code/" />
 	<LinkCard title="Python SDK" description="Log metrics, config, media, and artifacts from Python." href="/guides/python-sdk/" />
-	<LinkCard title="Dashboard" description="View runs, charts, and notes locally." href="/guides/dashboard/" />
+	<LinkCard title="Dashboard" description="Browse runs, charts, and media locally." href="/guides/dashboard/" />
 	<LinkCard title="Distributed, resume, disabled" description="Multi-GPU training, resuming runs, and turning tracking off." href="/guides/distributed/" />
-</CardGrid>
-
-## Releases and status
-
-<CardGrid>
-	<LinkCard title="Releases" description="What each version (1.0, 2.0, 2.1, 2.2, 3.0) includes and how to install it." href="/releases/" />
+	<LinkCard title="Releases" description="What each version includes and how to install it." href="/releases/" />
 	<LinkCard title="Service status" description="What is live on the hosted service and what is still open." href="/hosted/status/" />
 </CardGrid>
+
+<div class="landing-closing">
+
+## Start tracking in a minute
+
+<Cta />
+
+</div>
+
+</div>

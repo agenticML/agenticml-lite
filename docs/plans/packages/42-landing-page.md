@@ -1,6 +1,7 @@
 # Package 42: Product landing page at agenticml.xyz
 
-Status: plan ready (Nov 29, 2026).
+Status: in review (plan ready Nov 29, 2026; built the same day, see "As
+built" at the end).
 
 ## Goal
 
@@ -233,3 +234,34 @@ review. The supervisor reviews all of it.
   - the header shows **Docs**.
 - After the next hosted deploy, the **Sign up free** button opens the Sign up
   tab.
+
+## As built (Nov 29, 2026)
+
+Sonnet built all four parts. The supervisor approved these changes to the plan
+during review:
+
+- **Hero and demo are one block.** Starlight's hero `image.file` forces a
+  400×400 box, which cropped the wide screenshot. And the screenshot and the
+  GIF showed nearly the same dashboard. So `HeroMedia.astro` shows the
+  screenshot under the hero text as a `<details>` poster with a **Watch the
+  demo** button. Opening it swaps in the GIF in the same box. There is no
+  separate "See it in action" section and still no JavaScript.
+  - Why: Chromium starts lazy images about 1250px before they reach the
+    viewport. On a page this short, `loading="lazy"` alone downloaded the
+    1.3 MB GIF on every visit.
+  - With the demo behind a click, a fresh browser makes no GIF request on load
+    or after scrolling, at 375px and 1280px. `overflow-check.mjs` checks this.
+- **The title** may run wider than the tagline (60rem, `text-wrap: balance`),
+  so it takes two lines at 1280px.
+- **Docs link** is in `SocialIcons.astro`. Next to Blog would need a second
+  `ThemeSelect` override that clashes with starlight-blog.
+  - The splash template has no mobile menu, so at 375px `/` shows no header
+    links (Sign in already behaved this way). The page's own buttons cover it.
+  - The mobile-menu check runs on `/getting-started/quickstart/`.
+- **Install line** says system metrics need the `system` extra, as
+  `installation.md` does.
+- **Smaller deviations:**
+  - The dashboard card no longer mentions run notes, which the dashboard guide
+    says are not shown.
+  - The install strip is a plain code block, with no `InstallStrip.astro`.
+  - `twitter:card` is not added, because Starlight already emits it.

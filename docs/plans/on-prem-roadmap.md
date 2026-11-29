@@ -496,11 +496,11 @@ plan.
 
 | # | Package | Depends on | Coder | Size | Plan | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 42 | Product landing page at `agenticml.xyz/` (hero with Sign up, install strip, demo, three ways, features, blog posts, docs cards) | 39 | Sonnet; supervisor reviews | M | [plan](packages/42-landing-page.md) | plan ready |
-| 42.1 | Landing page: `index.mdx`, landing components, image copies, social card, CSS | – | Sonnet | M | [plan](packages/42-landing-page.md#part-421-landing-page-sonnet) | plan ready |
-| 42.2 | Header Docs link (wide header and mobile menu) | – | Sonnet | S | [plan](packages/42-landing-page.md#part-422-header-docs-link-sonnet) | plan ready |
-| 42.3 | Sign-in page opens on the Sign up tab for `/login#signup`; UI tests (live after a hosted deploy) | – | Sonnet | S | [plan](packages/42-landing-page.md#part-423-open-the-sign-up-tab-from-a-link-sonnet) | plan ready |
-| 42.4 | Landing checks in `overflow-check.mjs` (links, images, 1280px, lazy GIF) and an image-copy facts test | 42.1, 42.2 | Sonnet | S | [plan](packages/42-landing-page.md#part-424-checks-and-tests-sonnet) | plan ready |
+| 42 | Product landing page at `agenticml.xyz/` (hero with Sign up, install strip, demo, three ways, features, blog posts, docs cards) | 39 | Sonnet; supervisor reviews | M | [plan](packages/42-landing-page.md) | in review (built Nov 29, 2026; draft [#109](https://github.com/agenticML/agenticml-lite/pull/109)) |
+| 42.1 | Landing page: `index.mdx`, landing components (hero screenshot with a Watch the demo control), image copies, social card, CSS | – | Sonnet | M | [plan](packages/42-landing-page.md#part-421-landing-page-sonnet) | in review |
+| 42.2 | Header Docs link (wide header and mobile menu) | – | Sonnet | S | [plan](packages/42-landing-page.md#part-422-header-docs-link-sonnet) | in review |
+| 42.3 | Sign-in page opens on the Sign up tab for `/login#signup`; UI tests (live after a hosted deploy) | – | Sonnet | S | [plan](packages/42-landing-page.md#part-423-open-the-sign-up-tab-from-a-link-sonnet) | in review |
+| 42.4 | Landing checks in `overflow-check.mjs` (links, images, 1280px, lazy GIF) and an image-copy facts test | 42.1, 42.2 | Sonnet | S | [plan](packages/42-landing-page.md#part-424-checks-and-tests-sonnet) | in review |
 
 ### Maintenance fixes
 
@@ -928,6 +928,18 @@ Nov 28, 2026), by priority:
   - Fix: run `agenticml import wandb ENTITY/PROJECT` on a small real project.
   - Done when: the runs show in `agenticml ui` with metrics, images, config
     and times matching the W&B page.
+
+### Docs follow-ups
+
+- **Dashboard guide does not describe comparing runs.**
+  - Where: `website/src/content/docs/guides/dashboard.md`.
+  - Problem: the landing page (package 42), the README and the demo all show
+    selecting and comparing runs (the "Compare N runs" focus view), but the
+    dashboard guide never mentions it.
+  - Fix: add a "Compare runs" section: how to select runs, what the compare
+    view shows (overlaid curves, the reference run, deltas), and how to leave it.
+  - Done when: the guide has the section and the landing card "Compare runs in
+    the dashboard" links to it.
 
 ### Code and dashboard follow-ups
 

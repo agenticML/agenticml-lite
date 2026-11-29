@@ -83,3 +83,96 @@
 .sl-markdown-content details > summary > h2 {
 	display: inline;
 }
+
+/* Landing page (package 42.1). Everything sits under .landing, so no other
+   page changes. Colors come from Starlight's tokens, so light and dark both
+   work. */
+.landing {
+	min-width: 0;
+}
+
+.landing :is(h2, p, li, a, .title) {
+	overflow-wrap: anywhere;
+}
+
+.landing > h2,
+.landing .landing-closing > h2 {
+	margin-top: 3rem;
+}
+
+/* The install code block scrolls inside itself, never the page. */
+.landing .expressive-code,
+.landing .expressive-code .frame,
+.landing .expressive-code pre {
+	min-width: 0;
+	max-width: 100%;
+}
+
+/* Three ways to use it: one column on phones, three on wider screens. */
+.landing-ways {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 1rem;
+}
+
+.landing-ways > .card {
+	min-width: 0;
+	margin-top: 0;
+}
+
+.landing-ways .body > * + * {
+	margin-top: 0.75rem;
+}
+
+@media (min-width: 50rem) {
+	.landing-ways {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+.landing-closing {
+	margin-top: 3rem;
+	padding: 2rem 1rem;
+	border: 1px solid var(--sl-color-gray-5);
+	border-radius: 0.75rem;
+	background-color: var(--sl-color-gray-6);
+	text-align: center;
+}
+
+.landing-closing > h2 {
+	margin-top: 0;
+	margin-bottom: 1.5rem;
+}
+
+/* The landing hero has no image of its own (the screenshot sits below it), so
+   the text takes the full width and is centered. */
+[data-has-hero] .hero:not(:has(> img)) {
+	grid-template-columns: minmax(0, 1fr);
+	padding-block: clamp(2rem, calc(1rem + 6vmin), 5rem) 1.5rem;
+}
+
+[data-has-hero] .hero:not(:has(> img)) .stack {
+	text-align: center;
+}
+
+[data-has-hero] .hero:not(:has(> img)) .copy {
+	align-items: center;
+}
+
+[data-has-hero] .hero:not(:has(> img)) .copy > * {
+	max-width: 40rem;
+}
+
+/* The title is wider than the tagline so it fits on two lines on a desktop. */
+[data-has-hero] .hero:not(:has(> img)) .copy > h1 {
+	max-width: 60rem;
+	text-wrap: balance;
+}
+
+[data-has-hero] .hero:not(:has(> img)) .actions {
+	justify-content: center;
+}
+
+.landing .hero-media {
+	margin-bottom: 2rem;
+}
