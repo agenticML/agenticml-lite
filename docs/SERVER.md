@@ -223,6 +223,48 @@ When connecting to internal HTTPS servers signed by private CAs:
 - **File ownership and permissions**: Custom CA bundles and their parent directories must be owned by the user or root and must not be group- or world-writable (`mode & 0o022 == 0`).
 - **Plain HTTP trust**: Running `agenticml login --insecure` to a non-local `http://` host records consent for that exact host in `credentials.json`. Subsequent `sync` and `whoami` commands to that saved host do not require the `--insecure` flag. Older saved entries require one more `login --insecure` to store this flag. Commands that transmit API keys over plain HTTP emit `warning: sending the API key over plain http to <host>`. Running `login` again for a host replaces its saved entry, so repeat `--ca-bundle` or `--insecure`.
 
+## Showing the dashboard inside another application
+
+An application you run can show the dashboard's run, compare and lineage views in a frame, without the dashboard's top bar. Give `agenticml server serve` the origin of that application. Repeat the option for each origin:
+
+```bash
+agenticml server serve --frame-ancestors https://lab.example.org ...
+# or: AGENTICML_SERVER_FRAME_ANCESTORS="https://lab.example.org https://tools.lab.example.org"
+```
+
+Each value is a web origin, `scheme://host[:port]`. Use `https://` for any host. Use `http://` only for `localhost` and `127.0.0.1`. IPv6 addresses such as `[::1]` are refused, because browsers ignore them in this policy; use a host name. A value with a path, query, wildcard, `'self'` or no scheme stops the server at startup, and the error names the value. In the variable, separate origins with spaces or commas. If the flag is given at least once, the variable is ignored. `--frame-ancestors ''` means unset.
+
+List only origins you operate. A listed origin can draw its own page over the dashboard. See threat 14 in [THREAT_MODEL.md](THREAT_MODEL.md).
+
+Only `agenticml server serve` reads the option. `agenticml server up` has no option for it, and the local dashboard (`agenticml ui`) cannot be framed. With no origins set, every page keeps `frame-ancestors 'none'`.
+
+### Frame URLs
+
+Only the dashboard page of a workspace can be framed, at `/w/<slug>/` (see [Workspace URLs](#workspace-urls)). Put that URL in the frame: `/` only redirects to a workspace, and which one depends on the user's cookies. Sign-in and sign-up, invite pages, `/admin/`, the workspace picker, API responses, error responses, redirects and static files are never framed.
+
+For the host `agenticml.lab.example.org` and the workspace `default`:
+
+| View | URL |
+| --- | --- |
+| Run | `https://agenticml.lab.example.org/w/default/?embed=1&theme=dark#/run/<run_id>` |
+| Compare | `https://agenticml.lab.example.org/w/default/?embed=1#/compare?runs=<id1>&runs=<id2>` |
+| Lineage | `https://agenticml.lab.example.org/w/default/?embed=1#/lineage/<run_id>` |
+
+- `embed=1` hides the whole top bar (breadcrumb, Workspaces, Settings, Admin, session, GitHub link and theme button) and the Contact control. The usage banner stays. Embed mode only changes what is shown. Sign-in, roles and read-only mode apply as before.
+- `theme=dark` or `theme=light` sets the theme for that page load only. It is not saved. Other values are ignored.
+- Both parameters stay in the URL, so they stay while the user moves between the run, compare and lineage views inside the frame.
+- `#/lineage/<run_id>` opens the lineage view of that run's task, with that run focused. An unknown run id shows the run list with a notice. The **Lineage ⤢** button of a task group sets the same address, so Back closes the view and a reload reopens it.
+
+`embed=1` and `theme` also work in `agenticml ui`. That is presentation only, and the local dashboard still cannot be framed.
+
+### Sign-in in a frame
+
+The session cookie is `SameSite=Strict`, and that does not change. A browser sends the session cookie to a framed dashboard only when the embedding page is on the same site as the dashboard (same registrable domain and scheme). For example, a page on `https://lab.example.org` is on the same site as `https://agenticml.lab.example.org`. Sign-in from a trusted identity proxy header (`--identity-header`) also works in a frame.
+
+Otherwise a framed request has no valid session. The server answers `303` to `/login`. The sign-in page cannot be framed either, so the browser shows its own refused-frame error, not a sign-in form. A session that expires while the frame is open does the same.
+
+To fix this, open the dashboard in its own tab and sign in. Then reload the embedding page, so the frame's `src` is set again. The embedding application should offer an "open in a new tab" link to the same URL.
+
 ## Workspaces and routing
 
 All data on the server is scoped to a workspace.
@@ -746,6 +788,7 @@ Sync clients on version 2.2 continue to sync to a 3.0 server without modificatio
 | `--legal-base-url URL` | `AGENTICML_SERVER_LEGAL_BASE_URL` | unset | `https://` base URL of your Terms, Acceptable use and Privacy pages (`terms/`, `acceptable-use/`, `privacy/` under it). With Firebase on, the sign-in page (`/login` and `/invite`) then shows "By continuing you agree to the Terms and the Acceptable use policy. See the Privacy policy." with those links. A non-`https://` value stops the server at startup. Ignored without Firebase. Not set means no links. |
 | `--blog-url URL` | `AGENTICML_SERVER_BLOG_URL` | unset | `https://` URL of your blog. With Firebase on, the sign-in page (`/login` and `/invite`) then shows a **Blog** link under the form and, beside the brand panel on wide screens, a "From the blog" card with the newest post (title, date and a link to it) and an "All posts" link. Your visitor's browser reads the blog's RSS feed at `rss.xml` under that URL, so the blog host must answer with an `Access-Control-Allow-Origin` header (GitHub Pages does). The sign-in page's `connect-src` then also allows that one origin (`https://host[:port]`); no other page changes. The card shows only a post whose link is on the blog's own origin, and stays hidden if the feed is slow, missing or not valid (the Blog link stays). A non-`https://` value stops the server at startup. Ignored without Firebase. Not set means no link and no card. |
 | `--contact-email ADDRESS\|off` | `AGENTICML_SERVER_CONTACT_EMAIL` | unset | Where the dashboard's contact button writes. Unset or empty shows a **Feedback** button that writes to the agenticml-lite team (`contact@agenticml.xyz`). An address (a plain address such as `name@example.com`: the part before `@` uses letters, digits and `. _ + -`; the domain uses letters, digits, `.` and `-` and needs at least one dot) shows a **Contact us** button that writes to that address, adds a Contact us link to the workspace picker and, with Firebase on, a "Questions? Contact us" link to the sign-in page. `off` (any case) shows no button and no links. Flag wins over the environment. Any other value stops the server at startup. Only `server serve` has it; `server up` ignores it and always shows the Feedback button. |
+| `--frame-ancestors ORIGIN` | `AGENTICML_SERVER_FRAME_ANCESTORS` | unset | Web origin that may show the workspace dashboard page (`/w/<slug>/`) in a frame: `https://host[:port]`, or `http://` only for `localhost` and `127.0.0.1`. No IPv6 addresses. Repeatable. In the variable, separate origins with spaces or commas. If the flag is given, the variable is ignored; `''` means unset. Unset: no framing. Only `server serve` has it. See [Showing the dashboard inside another application](#showing-the-dashboard-inside-another-application). |
 | `--open-signup` | `AGENTICML_SERVER_OPEN_SIGNUP` | off | Allow verified Firebase or OIDC sign-in to create an account and personal workspace. A verified account with no workspace gets one at sign-in (once; an admin-deleted sign-up workspace is not recreated). |
 | `--min-client-version X.Y` | `AGENTICML_SERVER_MIN_CLIENT_VERSION` | `2.2` | Reject `agenticml-lite` clients older than `X.Y` on `/v2` requests with HTTP 426. Values below `2.2` are unsupported: 2.0 and 2.1 clients misreport their own runs as foreign. |
 

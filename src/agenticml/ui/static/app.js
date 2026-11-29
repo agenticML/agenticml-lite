@@ -264,6 +264,23 @@ function workspaceSwitcher(session, { card = false } = {}) {
 }
 const apiRun = (id) => api(`/runs/${encodeURIComponent(id)}`);
 const routeRun = (id) => `#/run/${encodeURIComponent(id)}`;
+const routeLineage = (id) => `#/lineage/${encodeURIComponent(id)}`;
+// `#/lineage/<run id>` opens the lineage view of that run's task over the list.
+const LINEAGE_PATH = /^\/lineage(?:\/(.*))?$/;
+// A malformed % sequence in the hash must not throw; it names no run (null).
+function lineageId(raw) {
+  try {
+    return decodeURIComponent(raw || "");
+  } catch {
+    return null;
+  }
+}
+// Frames share the tab's joint session history with the embedding page, so a
+// framed dashboard never pushes or pops entries of its own. Comparing the
+// window objects is allowed across origins.
+const isFramed = () => window.top !== window;
+// The mounted run list, so a lineage route opens in place without a refetch.
+let homeView = null;
 const objectURL = (sha, type) =>
   `${api(`/objects/${encodeURIComponent(sha)}`)}?${new URLSearchParams({ type })}`;
 function el(tag, attrs = {}, ...children) {
@@ -547,6 +564,12 @@ try {
   const stored = localStorage.getItem("agenticml-theme");
   if (["system", "light", "dark"].includes(stored)) theme = stored;
 } catch {}
+// `?theme=dark|light` (fixed values only, as in embed.js) wins over the stored
+// choice for this page load; nothing is written to storage here.
+{
+  const asked = new URLSearchParams(location.search).get("theme");
+  if (asked === "dark" || asked === "light") theme = asked;
+}
 const systemTheme = matchMedia("(prefers-color-scheme: dark)");
 function applyTheme() {
   document.documentElement.dataset.theme =
@@ -1145,7 +1168,10 @@ const LV_ROW = 136;
 const LV_PAD = 20;
 const LV_TOP = 40;
 const TASK_SHOWN = 5;
-async function home(version) {
+async function home(version, lineageTarget = null) {
+  // A lineage route that loaded the page cold: opened once the first list arrives.
+  // { id, raw }: id is the decoded run id ("" none, null malformed), raw the hash text.
+  let pendingLineage = lineageTarget;
   const selected = new Set();
   // Keys are "project\0task"; a group stays collapsed or expanded across polls.
   const collapsed = new Set();
@@ -1166,6 +1192,13 @@ async function home(version) {
     "data-testid": "selection-bar",
   });
   const content = el("div", { class: "stack" });
+  // Outside `content` so draw() and showError() do not remove it.
+  const lineageNotice = el("p", {
+    class: "error lineage-notice",
+    role: "status",
+    "aria-live": "polite",
+    hidden: true,
+  });
   const status = pollStatusNode();
   const count = el("p", { class: "runs-summary" });
   app.replaceChildren(
@@ -1227,6 +1260,7 @@ async function home(version) {
         }),
       ),
       el("div", { class: "selection-slot" }, selection),
+      lineageNotice,
       content,
       status,
     ),
@@ -1681,7 +1715,17 @@ async function home(version) {
         "div",
         { class: "task-tools" },
         tree ? lineageStrip(tree, task) : null,
-        button("Lineage ⤢", () => openLineageView(key, task), "secondary", {
+        button("Lineage ⤢", () => {
+          // The view opens on the run it focuses by default (render() picks
+          // the same when focusId is null), so the URL names it. Without the
+          // task's tree yet, the oldest run is the nearest guess.
+          const oldest = taskRuns.reduce((first, run) =>
+            createdTime(run) < createdTime(first) ? run : first);
+          const focusRun = best || tree?.order[0].run || oldest;
+          if (isFramed()) history.replaceState(null, "", routeLineage(focusRun.run_id));
+          else history.pushState({ lineageFromList: true }, "", routeLineage(focusRun.run_id));
+          openLineageView(key, task, focusRun.run_id);
+        }, "secondary", {
           "aria-haspopup": "dialog",
           "aria-label": `Open lineage of ${task || "no task"}`,
           "data-focus": `lineage:${id}`,
@@ -1728,7 +1772,10 @@ async function home(version) {
   // Lineage view: a fixed dialog with the task's full graph, a compare tray
   // and an inspector for the focused run. Its selection is the table's.
   let lineageView = null;
-  function openLineageView(key, task) {
+  function leaveLineageRoute() {
+    if (LINEAGE_PATH.test(location.hash.slice(1))) history.replaceState(null, "", "#/");
+  }
+  function openLineageView(key, task, focus = null) {
     lineageView?.close(false);
     const id = `${key}\u0000${task}`;
     const label = task || "no task";
@@ -1736,7 +1783,7 @@ async function home(version) {
     let zoom = 1,
       find = "",
       bestOn = true,
-      focusId = null,
+      focusId = focus,
       first = true;
     const details = new Map();
     const findField = el("input", {
@@ -1805,7 +1852,7 @@ async function home(version) {
               setZoom(Math.min(1, (canvas.clientWidth - 16) / width, (canvas.clientHeight - 16) / height));
             }),
           ),
-          button("✕", () => close(), "secondary", { "aria-label": "Close lineage", title: "Close lineage" }),
+          button("✕", () => dismiss(), "secondary", { "aria-label": "Close lineage", title: "Close lineage" }),
         ),
       ),
       el(
@@ -1836,14 +1883,14 @@ async function home(version) {
     const backdrop = el("div", {
       class: "lv-backdrop",
       onclick: (event) => {
-        if (event.target === backdrop) close();
+        if (event.target === backdrop) dismiss();
       },
     }, dialog);
     const keydown = (event) => {
       if (document.querySelector(".focus-overlay")) return;
       if (event.key === "Escape") {
         event.stopImmediatePropagation();
-        close();
+        dismiss();
       } else if (event.key === "Tab") trapTab(dialog, event);
     };
     const toggle = (runId) => {
@@ -1862,11 +1909,22 @@ async function home(version) {
       );
       target?.focus();
     }
+    // The user closes the view: leave its route as well. An entry the list
+    // button pushed is popped; any other (a link, a reload, a frame) is replaced.
+    function dismiss() {
+      close();
+      if (!isFramed() && history.state?.lineageFromList) history.back();
+      else leaveLineageRoute();
+    }
     function render() {
       const taskRuns = runs
         .filter((run) => (run.project || "") === key && taskName(run) === task)
         .sort(newestFirst);
-      if (!taskRuns.length) return close();
+      if (!taskRuns.length) {
+        // Never history.back() from a poll.
+        leaveLineageRoute();
+        return close();
+      }
       const entry = lineage.get(key);
       zoomValue.textContent = `${Math.round(zoom * 100)}%`;
       const taskSource = taskRuns.find((run) => run.task_source)?.task_source;
@@ -2486,6 +2544,12 @@ async function home(version) {
       for (const id of selected)
         if (!runs.some((run) => run.run_id === id)) selected.delete(id);
       draw();
+      if (pendingLineage) {
+        // Only on success, so a failed first load still opens it on a later poll.
+        const target = pendingLineage;
+        pendingLineage = null;
+        openLineage(target.id, target.raw);
+      }
       const live = runs.some((run) => run.status === "running");
       setPollStatus(
         status,
@@ -2502,12 +2566,55 @@ async function home(version) {
       timer = setTimeout(refresh, 5000);
     }
   }
+  function showLineageNotice(text) {
+    lineageNotice.textContent = text;
+    lineageNotice.hidden = false;
+  }
+  function clearLineageNotice() {
+    lineageNotice.hidden = true;
+    lineageNotice.textContent = "";
+  }
+  // Opens the lineage view of a run's task in place. `id` is the decoded run id:
+  // "" is no id (just the list), null a malformed one; `raw` is the hash text.
+  function openLineage(id, raw = id) {
+    clearLineageNotice();
+    pendingLineage = null;
+    if (id === "") {
+      lineageView?.close(false);
+      return;
+    }
+    if (!runsLoaded) {
+      // The first list is still loading; refresh() opens it once it arrives.
+      pendingLineage = { id, raw };
+      return;
+    }
+    const run = id === null ? null : runs.find((item) => item.run_id === id);
+    if (!run) {
+      lineageView?.close(false);
+      showLineageNotice(`No run with id "${id ?? raw}" was found.`);
+      return;
+    }
+    const key = run.project || "";
+    // The view needs its project's lineage, which only shown projects fetch.
+    if (project !== null && project !== key) {
+      project = key;
+      draw();
+    }
+    openLineageView(key, taskName(run), id);
+  }
+  function closeLineage() {
+    clearLineageNotice();
+    pendingLineage = null;
+    lineageView?.close();
+  }
   cleanup = () => {
     clearTimeout(timer);
     clearTimeout(searchTimer);
     lineageView?.close(false);
     for (const key of [...lineage.keys()]) dropLineage(key);
+    if (homeView?.content === content) homeView = null;
   };
+  homeView = { content, openLineage, closeLineage };
   await sessionReady;
   if (epoch !== version) return;
   fillMetricSelect();
@@ -6331,11 +6438,25 @@ async function route() {
     settingsView.show(sectionName(settings[1]));
     return;
   }
+  const lineageRoute = isAdminPath() ? null : LINEAGE_PATH.exec(hash);
+  if (homeView?.content.isConnected && !isAdminPath()) {
+    // The list is mounted: open or close the lineage view in place, so the
+    // selection, filter, scroll and focus stay and /api/runs is not refetched.
+    if (lineageRoute) {
+      homeView.openLineage(lineageId(lineageRoute[1]), lineageRoute[1]);
+      return;
+    }
+    if (hash === "/") {
+      homeView.closeLineage();
+      return;
+    }
+  }
   const version = ++epoch;
   controller?.abort();
   cleanup();
   cleanup = () => {};
   settingsView = null;
+  homeView = null;
   document.querySelector("#lightbox").close();
   controller = new AbortController();
   app.replaceChildren(loading(
@@ -6367,7 +6488,13 @@ async function route() {
         ),
       ];
       await comparePage(ids, version);
-    } else await home(version);
+    } else
+      await home(
+        version,
+        lineageRoute
+          ? { id: lineageId(lineageRoute[1]), raw: lineageRoute[1] }
+          : null,
+      );
   } catch (error) {
     if (version === epoch) showError(app, error);
   }
