@@ -3,6 +3,7 @@
 Status: in progress (first plan Nov 29, 2026, built in draft
 [#111](https://github.com/agenticML/agenticml-lite/pull/111); rescoped the
 same day to full removal; see "Rescope" below).
+44.0–44.4 done Nov 29, 2026; merged in #111.
 Renumbered from 43 on Nov 29, 2026, because the dashboard embed package (#110) took 43.
 
 ## Goal

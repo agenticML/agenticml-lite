@@ -45,7 +45,7 @@ plans live next to it:
 | **3.2** | Private networks | Run the server and dashboard inside a lab VPC without Tailscale: CA bundle and per-host http trust on the client, a TLS proxy kit (Caddy, nginx), an end-to-end test through a TLS proxy, a private-network docs page | A lab follows the docs to sync from its training machines and sign in from its browsers over HTTPS with an internal certificate, with nothing reaching in from the internet; released in 3.3.0 (Nov 20, 2026), not published on its own |
 | **3.3** | Deploy in your own AWS account | One CloudFormation template (EC2 + SQLite from PyPI, ALB + ACM, Cognito sign-up and sign-in) and OIDC sign-in in the server | A deployer with an AWS account and a Route 53 domain launches the template, signs up with the admin email and syncs a run, with no other setup; released Nov 20, 2026 as 3.3.0 (tag `v3.3.0`, [PyPI](https://pypi.org/project/agenticml-lite/3.3.0/), [GitHub release](https://github.com/agenticML/agenticml-lite/releases/tag/v3.3.0)) |
 | **3.4** | Import from other trackers | `agenticml import` for TensorBoard event files, MLflow (`mlruns/` and `mlflow.db`), W&B local runs and W&B cloud, CSV/JSONL with Lightning and Hugging Face logs; imported runs are normal finished runs in the local store | Each source's fixtures import into a fresh store and show in `agenticml ui` with metrics, images, config and original times; a repeat import skips every run; released Nov 28, 2026 as 3.4.0 (tag `v3.4.0`, [plan](packages/release-3-4-0.md)) |
-| **3.5** | Embed the dashboard in another application | `--frame-ancestors` on `server serve` (only the dashboard page becomes frameable, only by listed origins), an `embed=1` mode without the top bar and a `theme` parameter, and a `#/lineage/<run_id>` route | A page on a listed origin shows the run, compare and lineage views in a frame with no top bar; any other origin is refused; a server without the option answers with the same headers as 3.4 |
+| **3.5** | Embed the dashboard in another application | `--frame-ancestors` on `server serve` (only the dashboard page becomes frameable, only by listed origins), an `embed=1` mode without the top bar and a `theme` parameter, and a `#/lineage/<run_id>` route | A page on a listed origin shows the run, compare and lineage views in a frame with no top bar; any other origin is refused; a server without the option answers with the same headers as 3.4; released Nov 29, 2026 as 3.5.0 (tag `v3.5.0`, [plan](packages/release-3-5-0.md)) |
 | Later | Scale and lifecycle | Unscheduled; see below | – |
 
 Decision (Nov 5, 2026): the server ships only as the `agenticml-lite`
@@ -541,12 +541,12 @@ workspaces) stays in the MIT package as a self-hosting option. The decisions
 
 | # | Package | Depends on | Coder | Size | Plan | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 44 | Remove the hosted service: repo and site removal, AWS/DNS/Firebase teardown, record (rescoped Nov 29 from a gentle retirement) | – | Owner; Sonnet; supervisor reviews | M | [plan](packages/44-remove-hosted-service.md) | in progress (draft [#111](https://github.com/agenticML/agenticml-lite/pull/111)) |
-| 44.0 | Check users on `/admin`, email them if any | – | Owner | S | [plan](packages/44-remove-hosted-service.md#part-440-before-the-teardown-owner) | not started |
-| 44.1 | Delete `deploy/aws/`, hosted scripts, `docs/HOSTED.md` and their tests; CI keeps the self-hosted template lint | – | Sonnet | S | [plan](packages/44-remove-hosted-service.md#part-441-delete-the-service-files-sonnet) | in progress ([#111](https://github.com/agenticML/agenticml-lite/pull/111)) |
-| 44.2 | Site: delete `/hosted/`, `/legal/` and the retirement post; redirects to `/server/`; no hosted mentions | – | Sonnet | S | [plan](packages/44-remove-hosted-service.md#part-442-site-pages-sonnet) | in progress ([#111](https://github.com/agenticML/agenticml-lite/pull/111)) |
-| 44.3 | Site checks: no app links anywhere, eight redirects, overflow | 44.2 | Sonnet | S | [plan](packages/44-remove-hosted-service.md#part-443-site-checks-sonnet) | in progress ([#111](https://github.com/agenticML/agenticml-lite/pull/111)) |
-| 44.4 | README, SERVER.md, threat model, facts tests | 44.1, 44.2 | Sonnet | S | [plan](packages/44-remove-hosted-service.md#part-444-readme-docs-and-facts-tests-sonnet) | in progress ([#111](https://github.com/agenticML/agenticml-lite/pull/111)) |
+| 44 | Remove the hosted service: repo and site removal, AWS/DNS/Firebase teardown, record (rescoped Nov 29 from a gentle retirement) | – | Owner; Sonnet; supervisor reviews | M | [plan](packages/44-remove-hosted-service.md) | in progress (44.0–44.4 done in [#111](https://github.com/agenticML/agenticml-lite/pull/111); owner teardown 44.5 and record 44.6 left) |
+| 44.0 | Check users on `/admin`, email them if any | – | Owner | S | [plan](packages/44-remove-hosted-service.md#part-440-before-the-teardown-owner) | done (Nov 29, 2026: the owner checked `/admin`; no other accounts, so no email was sent) |
+| 44.1 | Delete `deploy/aws/`, hosted scripts, `docs/HOSTED.md` and their tests; CI keeps the self-hosted template lint | – | Sonnet | S | [plan](packages/44-remove-hosted-service.md#part-441-delete-the-service-files-sonnet) | done (Sonnet coded, supervisor reviewed; [#111](https://github.com/agenticML/agenticml-lite/pull/111)) |
+| 44.2 | Site: delete `/hosted/`, `/legal/` and the retirement post; redirects to `/server/`; no hosted mentions | – | Sonnet | S | [plan](packages/44-remove-hosted-service.md#part-442-site-pages-sonnet) | done (Sonnet coded, supervisor reviewed; [#111](https://github.com/agenticML/agenticml-lite/pull/111)) |
+| 44.3 | Site checks: no app links anywhere, eight redirects, overflow | 44.2 | Sonnet | S | [plan](packages/44-remove-hosted-service.md#part-443-site-checks-sonnet) | done (Sonnet coded, supervisor reviewed; [#111](https://github.com/agenticML/agenticml-lite/pull/111)) |
+| 44.4 | README, SERVER.md, threat model, facts tests | 44.1, 44.2 | Sonnet | S | [plan](packages/44-remove-hosted-service.md#part-444-readme-docs-and-facts-tests-sonnet) | done (Sonnet coded, supervisor reviewed; [#111](https://github.com/agenticML/agenticml-lite/pull/111)) |
 | 44.5 | Teardown: stacks and retained resources, DNS, GitHub `hosted` environment, Firebase project, bill check | 44.0, #111 merged | Owner | S | [plan](packages/44-remove-hosted-service.md#part-445-teardown-owner) | not started |
 | 44.6 | Record: roadmap direction and statuses, moot Backlog entries closed | 44.5 | Supervisor | S | [plan](packages/44-remove-hosted-service.md#part-446-record-supervisor) | not started |
 
@@ -689,7 +689,7 @@ workspaces) stays in the MIT package as a self-hosting option. The decisions
 Unfinished work found along the way that is not part of a package above. Each
 entry says where, the problem, the fix, and when it is done. Place entries by
 priority. 3.3.0 (with 3.1 and 3.2) was released on Nov 20, 2026. 3.3.1 was
-released on Nov 23, 2026. 3.4.0 was released on Nov 28, 2026.
+released on Nov 23, 2026. 3.4.0 was released on Nov 28, 2026. 3.5.0 was released on Nov 29, 2026.
 
 Package 30 (Nov 17, 2026) cleared the Backlog before the 3.0 release: 21
 entries were fixed in parts 30.1–30.6 (for two of them, the many-process
