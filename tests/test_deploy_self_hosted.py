@@ -1,7 +1,8 @@
 """Static checks of deploy/aws-self-hosted/agenticml.yaml (package 36.2).
 
-Nothing here talks to AWS. The template is parsed with the loader of
-test_deploy_cloudformation.py; the UserData script is rendered with example
+Nothing here talks to AWS. The template is parsed with PyYAML (CloudFormation
+short tags become ``{"Fn::X": value}`` mappings, as in the JSON form); the
+UserData script is rendered with example
 values and checked with ``bash -n``, ``shellcheck`` (when installed) and, for
 the parts that decide whether a disk is formatted or what the server is
 told, run in a sandbox with stand-in commands.
@@ -19,13 +20,13 @@ from pathlib import Path
 import pytest
 import yaml
 
-from test_deploy_cloudformation import (
-    INLINE_LAMBDA_LIMIT, TEMPLATE_SIZE_LIMIT, CfnLoader, as_list, only, resources_of, walk)
-
 from agenticml.server import oidc
 from agenticml.server.limits import Plans
 
 ROOT = Path(__file__).parents[1]
+INLINE_LAMBDA_LIMIT = 4096
+# `aws cloudformation deploy` uploads larger templates through an S3 bucket.
+TEMPLATE_SIZE_LIMIT = 51200
 KIT = ROOT / 'deploy/aws-self-hosted'
 TEMPLATE = KIT / 'agenticml.yaml'
 README = KIT / 'README.md'
@@ -34,6 +35,51 @@ WORKFLOW = ROOT / '.github/workflows/test.yml'
 ENV_FILE = '/etc/agenticml-server.env'
 LIMITS_FILE = '/etc/agenticml-limits.json'
 CLI = ROOT / 'src/agenticml/cli.py'
+
+
+class CfnLoader(yaml.SafeLoader):
+    pass
+
+
+def _short_tag(loader, suffix, node):
+    if isinstance(node, yaml.ScalarNode):
+        value = loader.construct_scalar(node)
+    elif isinstance(node, yaml.SequenceNode):
+        value = loader.construct_sequence(node, deep=True)
+    else:
+        value = loader.construct_mapping(node, deep=True)
+    key = suffix if suffix in ('Ref', 'Condition') else f'Fn::{suffix}'
+    return {key: value}
+
+
+CfnLoader.add_multi_constructor('!', _short_tag)
+
+
+def resources_of(template, type_):
+    return {k: v for k, v in template['Resources'].items()
+            if isinstance(v, dict) and v.get('Type') == type_}
+
+
+def only(template, type_):
+    found = resources_of(template, type_)
+    assert len(found) == 1, f'expected one {type_}, found {sorted(found)}'
+    return next(iter(found.values()))
+
+
+def walk(node):
+    """Yield every mapping and list nested in node, node included."""
+    yield node
+    if isinstance(node, dict):
+        for value in node.values():
+            yield from walk(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from walk(value)
+
+
+def as_list(value):
+    return value if isinstance(value, list) else [value]
+
 
 PARAMETERS = {
     'DomainName', 'HostedZoneId', 'CertificateArn', 'AdminEmail', 'SignUp',
@@ -583,21 +629,16 @@ def test_cognito_hardening(template):
     assert 'ALLOW_USER_SRP_AUTH' in client['ExplicitAuthFlows']
 
 
-def test_ci_lints_the_template_and_builds_the_image_only_for_the_hosted_files():
+def test_ci_lints_the_template_when_it_changes():
     workflow = WORKFLOW.read_text()
     job = workflow[workflow.index('  deploy-check:'):]
     assert 'cfn-lint==1.60.0' in job
-    assert 'deploy/aws-self-hosted/agenticml.yaml' in job
-    lint = job[job.index('name: Lint CloudFormation templates'):job.index('name: Build and check hosted image')]
+    assert 'cfn-lint deploy/aws-self-hosted/agenticml.yaml' in job
+    lint = job[job.index('name: Lint CloudFormation template'):]
     assert "steps.changes.outputs.lint == 'true'" in lint
-    image = job[job.index('name: Build and check hosted image'):]
-    assert "steps.changes.outputs.run == 'true'" in image and 'docker build' in image
-    # The self-hosted branch sets lint only, so the image is not built for it.
-    branch = job[job.index("elif grep -Eq '^deploy/aws-self-hosted/'"):].split('fi\n')[0]
-    assert "echo 'lint=true'" in branch and "echo 'run=true'" not in branch
-    # The hosted files set both, so the image is still built for them.
-    first = job[job.index('if [[ "$EVENT_NAME" != pull_request ]]'):job.index("elif grep -Eq '^deploy/aws-self-hosted/'")]
-    assert "echo 'run=true'" in first and "echo 'lint=true'" in first
+    # The lint runs on every push and when the template or the workflow changes.
+    detect = job[job.index('if [[ "$EVENT_NAME" != pull_request ]]'):].split('fi\n')[0]
+    assert 'deploy/aws-self-hosted/' in detect and "echo 'lint=true'" in detect
 
 
 # ------------------------------------------------------------------ UserData

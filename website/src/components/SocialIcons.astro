@@ -1,7 +1,7 @@
 ---
-// A "Docs" text link, the configured social icons (GitHub) and a visible
-// "Sign in" text link to the hosted service. Starlight shows these in the
-// header on wide screens and in the mobile menu footer on narrow ones.
+// A "Docs" text link and the configured social icons (GitHub). Starlight shows
+// these in the header on wide screens and in the mobile menu footer on narrow
+// ones.
 //
 // "Docs" is here and not next to the Blog link because starlight-blog renders
 // Blog by overriding ThemeSelect, and a second override of that component
@@ -27,7 +27,6 @@ const links = (config.social || []).filter(({ icon }) => icon !== 'rss');
 		</a>
 	))
 }
-<a href="https://app.agenticml.xyz" class="header-link">Sign in</a>
 
 <style>
 	@layer starlight.core {

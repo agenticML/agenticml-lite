@@ -528,6 +528,28 @@ plan.
 | 42.3 | Sign-in page opens on the Sign up tab for `/login#signup`; UI tests (live after a hosted deploy) | – | Sonnet | S | [plan](packages/42-landing-page.md#part-423-open-the-sign-up-tab-from-a-link-sonnet) | in review |
 | 42.4 | Landing checks in `overflow-check.mjs` (links, images, 1280px, lazy GIF) and an image-copy facts test | 42.1, 42.2 | Sonnet | S | [plan](packages/42-landing-page.md#part-424-checks-and-tests-sonnet) | in review |
 
+### Remove the hosted service
+
+Added Nov 29, 2026. The owner said: "i dont think there is a use in running
+it", then asked to delete the entire stack and keep only the docs site. The
+service at `app.agenticml.xyz` and its AWS resources and data are deleted,
+saving about $63–70 a month. `deploy/aws/`, the hosted scripts and docs, the
+`/hosted/` and `/legal/` pages go, and the site and README read as if there
+never was a service. The server's hosted-mode code (Postgres, S3, Firebase,
+workspaces) stays in the MIT package as a self-hosting option. The decisions
+(R1–R6) and the order of owner and coder steps are in the plan.
+
+| # | Package | Depends on | Coder | Size | Plan | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 44 | Remove the hosted service: repo and site removal, AWS/DNS/Firebase teardown, record (rescoped Nov 29 from a gentle retirement) | – | Owner; Sonnet; supervisor reviews | M | [plan](packages/44-remove-hosted-service.md) | in progress (44.0–44.4 done in [#111](https://github.com/agenticML/agenticml-lite/pull/111); owner teardown 44.5 and record 44.6 left) |
+| 44.0 | Check users on `/admin`, email them if any | – | Owner | S | [plan](packages/44-remove-hosted-service.md#part-440-before-the-teardown-owner) | done (Nov 29, 2026: the owner checked `/admin`; no other accounts, so no email was sent) |
+| 44.1 | Delete `deploy/aws/`, hosted scripts, `docs/HOSTED.md` and their tests; CI keeps the self-hosted template lint | – | Sonnet | S | [plan](packages/44-remove-hosted-service.md#part-441-delete-the-service-files-sonnet) | done (Sonnet coded, supervisor reviewed; [#111](https://github.com/agenticML/agenticml-lite/pull/111)) |
+| 44.2 | Site: delete `/hosted/`, `/legal/` and the retirement post; redirects to `/server/`; no hosted mentions | – | Sonnet | S | [plan](packages/44-remove-hosted-service.md#part-442-site-pages-sonnet) | done (Sonnet coded, supervisor reviewed; [#111](https://github.com/agenticML/agenticml-lite/pull/111)) |
+| 44.3 | Site checks: no app links anywhere, eight redirects, overflow | 44.2 | Sonnet | S | [plan](packages/44-remove-hosted-service.md#part-443-site-checks-sonnet) | done (Sonnet coded, supervisor reviewed; [#111](https://github.com/agenticML/agenticml-lite/pull/111)) |
+| 44.4 | README, SERVER.md, threat model, facts tests | 44.1, 44.2 | Sonnet | S | [plan](packages/44-remove-hosted-service.md#part-444-readme-docs-and-facts-tests-sonnet) | done (Sonnet coded, supervisor reviewed; [#111](https://github.com/agenticML/agenticml-lite/pull/111)) |
+| 44.5 | Teardown: stacks and retained resources, DNS, GitHub `hosted` environment, Firebase project, bill check | 44.0, #111 merged | Owner | S | [plan](packages/44-remove-hosted-service.md#part-445-teardown-owner) | not started |
+| 44.6 | Record: roadmap direction and statuses, moot Backlog entries closed | 44.5 | Supervisor | S | [plan](packages/44-remove-hosted-service.md#part-446-record-supervisor) | not started |
+
 ### Maintenance fixes
 
 - Empty object and lineage upload framing: [plan](packages/fix-empty-uploads.md),

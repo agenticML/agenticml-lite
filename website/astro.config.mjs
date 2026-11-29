@@ -8,6 +8,17 @@ import starlightLinksValidator from 'starlight-links-validator';
 // There is no base: links inside pages start with / and carry no prefix.
 export default defineConfig({
 	site: 'https://agenticml.xyz',
+	// Old links to pages that no longer exist land on the server docs.
+	redirects: {
+		'/hosted/': '/server/',
+		'/hosted/quickstart/': '/server/',
+		'/hosted/keys/': '/server/',
+		'/hosted/workspaces/': '/server/',
+		'/hosted/status/': '/server/',
+		'/legal/terms/': '/server/',
+		'/legal/privacy/': '/server/',
+		'/legal/acceptable-use/': '/server/',
+	},
 	integrations: [
 		starlight({
 			plugins: [
@@ -18,7 +29,7 @@ export default defineConfig({
 				starlightLinksValidator({ errorOnLocalLinks: false }),
 			],
 			title: 'agenticml-lite',
-			description: 'Experiment tracking for machine learning: local files, a self-hosted server and a hosted service preview.',
+			description: 'Experiment tracking for machine learning: local files and a self-hosted server.',
 			logo: { light: './src/assets/logo-light.svg', dark: './src/assets/logo-dark.svg', alt: 'agenticML', replacesTitle: true },
 			favicon: '/favicon.svg',
 			social: [
@@ -27,7 +38,6 @@ export default defineConfig({
 			editLink: {
 				baseUrl: 'https://github.com/agenticML/agenticml-lite/edit/main/website/',
 			},
-			routeMiddleware: './src/routeData.ts',
 			components: {
 				SocialIcons: './src/components/SocialIcons.astro',
 				PageFrame: './src/components/PageFrame.astro',
@@ -36,12 +46,10 @@ export default defineConfig({
 			customCss: ['./src/styles/custom.css'],
 			sidebar: [
 				{ label: 'Getting started', items: [{ autogenerate: { directory: 'getting-started' } }] },
-				{ label: 'Hosted service', items: [{ autogenerate: { directory: 'hosted' } }] },
 				{ label: 'Guides', items: [{ autogenerate: { directory: 'guides' } }] },
 				{ label: 'On-prem server', items: [{ autogenerate: { directory: 'server' } }] },
 				{ label: 'Reference', items: [{ autogenerate: { directory: 'reference' } }] },
 				{ label: 'Releases', slug: 'releases' },
-				{ label: 'Legal', items: [{ autogenerate: { directory: 'legal' } }] },
 			],
 		}),
 	],

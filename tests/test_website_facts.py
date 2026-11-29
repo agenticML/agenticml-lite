@@ -14,7 +14,7 @@ from agenticml.server.clientwindow import DEFAULT_MIN_CLIENT
 
 ROOT = Path(__file__).parents[1]
 DOCS = ROOT / 'website/src/content/docs'
-LIMITS = json.loads((ROOT / 'deploy/aws/limits.json').read_text(encoding='utf-8'))
+LIMITS = json.loads((ROOT / 'docs/examples/limits.json').read_text(encoding='utf-8'))
 
 # True: 3.0.0 is tagged and published (flipped in 29.9, which moved the
 # raw.githubusercontent.com URLs to the v3.0.0 tag). Set it to False to check
@@ -33,9 +33,9 @@ def _gb(num_bytes):
 
 
 def test_free_plan_numbers_match_limits_json():
-    """Protects the hosted pages from quoting free-plan limits that
-    deploy/aws/limits.json no longer has (storage, daily upload, requests per
-    minute, people, free workspaces per account)."""
+    """Protects the Releases page from quoting free-plan limits that
+    docs/examples/limits.json no longer has (storage, daily upload,
+    requests per minute, people, free workspaces per account)."""
     plan = LIMITS['plans'][LIMITS['default_plan']]
     storage = _gb(plan['storage_bytes'])
     upload = _gb(plan['upload_bytes_per_day'])
@@ -44,42 +44,11 @@ def test_free_plan_numbers_match_limits_json():
     workspaces = LIMITS['free_workspaces_per_account']
 
     expected = {
-        'hosted/index.md': [
-            rf'\| Teams \|.*up to {people} people on the free plan',
-            rf'\| Storage \| {storage} GB of ',
-            rf'\| Uploads \| {upload} GB per UTC day',
-            rf'\| Requests \| {rpm} per minute per workspace',
-            rf'\| People \| {people} \(members plus pending invites\)',
-            rf'\| Free workspaces \| {workspaces} per account',
-        ],
-        'hosted/quickstart.md': [
-            rf'of {storage}\.0 GB used',
-            rf'the {upload} GB daily upload limit',
-            rf'\(\d+ of {people}\)',
-            rf'over {rpm} requests a minute',
-        ],
-        'hosted/workspaces.md': [
-            rf'has up to {people} people',
-            rf'\(\d+ of {people}\)',
-            rf'how many of the {people} are used',
-        ],
         'releases.md': [
             rf'{storage} GB storage, {upload} GB uploads per UTC day, '
             rf'{rpm} requests per minute per workspace, {people} people '
             rf'\(members plus pending invites\), and {workspaces} free '
             r'workspace per account',
-        ],
-        # Published policies: their limits must match deploy/aws/limits.json.
-        'legal/terms.md': [
-            rf'\*\*Workspaces:\*\* Each account can own {workspaces} free workspace',
-            rf'\*\*Storage:\*\* {storage} GB \(decimal, ',
-            rf'\*\*Daily uploads:\*\* {upload} GB of uploaded data',
-            rf'\*\*Request rate:\*\* {rpm} requests per minute',
-            rf'\*\*People:\*\* Up to {people} people',
-        ],
-        'legal/privacy.md': [
-            rf'\({storage} GB storage, {upload} GB daily uploads, {rpm} requests per '
-            rf'minute, {people} people\)',
         ],
     }
     for page, patterns in expected.items():
@@ -89,15 +58,11 @@ def test_free_plan_numbers_match_limits_json():
 
 
 def test_minimum_client_matches_default_min_client():
-    """Protects the hosted quickstart and the Releases page from naming a
+    """Protects the server pages and the Releases page from naming a
     minimum client version other than DEFAULT_MIN_CLIENT in
     src/agenticml/server/clientwindow.py."""
     version = re.escape(DEFAULT_MIN_CLIENT)
     expected = {
-        'hosted/quickstart.md': [
-            rf'needs client {version} or newer',
-            rf'needs agenticml-lite >= {version}',
-        ],
         'releases.md': [rf'requires client version {version} or newer'],
         'server/install.md': [rf'`AGENTICML_SERVER_MIN_CLIENT_VERSION` \| `{version}` \|'],
         'server/upgrade.md': [rf'`--min-client-version` \(default {version}\)'],
@@ -121,7 +86,7 @@ def test_no_v3_0_0_raw_url_until_published():
     if PUBLISHED_3_0:
         return
     paths = [p for p in sorted(DOCS.rglob('*')) if p.suffix in ('.md', '.mdx')]
-    paths += [ROOT / 'README.md', ROOT / 'docs/SERVER.md', ROOT / 'docs/HOSTED.md',
+    paths += [ROOT / 'README.md', ROOT / 'docs/SERVER.md',
               ROOT / 'deploy/systemd/README.md']
     bad = [
         f'{path.relative_to(ROOT)}: {match}'
@@ -138,8 +103,8 @@ def test_no_v3_0_0_raw_url_until_published():
 PUBLISHED_TAGS = ('v3.0.0', 'v3.3.0', 'v3.3.1', 'v3.4.0', 'v3.5.0')
 
 RAW_URL_DOC_FILES = [
-    'README.md', 'docs/SERVER.md', 'docs/HOSTED.md', 'docs/PROTOCOL.md',
-    'deploy/systemd/README.md', 'deploy/aws/README.md',
+    'README.md', 'docs/SERVER.md', 'docs/PROTOCOL.md',
+    'deploy/systemd/README.md',
     'deploy/private-network/README.md', 'deploy/aws-self-hosted/README.md',
 ]
 RAW_URL = re.compile(r'raw\.githubusercontent\.com/agenticML/agenticml-lite/([^/\s]+)/(\S*)')
@@ -189,9 +154,9 @@ def test_releases_page_names_the_package_version():
     assert match, 'no version in pyproject.toml'
     version = match.group(1)
     text = _text('releases.md')
-    rows = re.findall(r'^\| (?:Local tracking only|Self-hosted server|Hosted service) \| (\S+) from PyPI \|',
+    rows = re.findall(r'^\| (?:Local tracking only|Self-hosted server) \| (\S+) from PyPI \|',
                       text, re.MULTILINE)
-    assert len(rows) == 3, rows
+    assert len(rows) == 2, rows
     assert set(rows) == {version}, f'table names {rows}, package is {version}'
     section = re.search(rf'^## {re.escape(version)}\n\n(\*\*Status:\*\*[^\n]*)', text, re.MULTILINE)
     assert section, f'no "## {version}" section with a status line'
@@ -200,11 +165,9 @@ def test_releases_page_names_the_package_version():
 
 # Pages that must install from PyPI, not from a git URL or the `dev` branch.
 INSTALL_DOC_FILES = [
-    'README.md', 'docs/SERVER.md', 'docs/HOSTED.md',
-    'deploy/systemd/README.md', 'deploy/aws/README.md',
+    'README.md', 'docs/SERVER.md',
+    'deploy/systemd/README.md',
 ]
-# The one deliberate git install: the 2.2 client of the compatibility check.
-GIT_INSTALL_ALLOWED = 'agenticml-lite@bd0d499'
 
 
 def test_no_git_install_remains_in_the_docs():
@@ -220,13 +183,8 @@ def test_no_git_install_remains_in_the_docs():
     bad = []
     for path in paths:
         for match in git_install.findall(path.read_text(encoding='utf-8')):
-            if match.rstrip("'\"`)") == 'git+https://github.com/agenticML/agenticml-lite@bd0d499' \
-                    and path == ROOT / 'deploy/aws/README.md':
-                continue
             bad.append(f'{path.relative_to(ROOT)}: {match}')
     assert not bad, bad
-    pin = (ROOT / 'deploy/aws/README.md').read_text(encoding='utf-8')
-    assert GIT_INSTALL_ALLOWED in pin, 'the 2.2 client pin is gone; update this test'
 
 
 def _login_key_examples(text):
@@ -291,7 +249,7 @@ def test_deploy_on_aws_page_has_the_key_facts():
     template parameter, the restore snapshot parameter and the commands that
     set up the data directory must be on it, and no key goes on a command line."""
     import yaml
-    from test_deploy_cloudformation import CfnLoader
+    from test_deploy_self_hosted import CfnLoader
 
     template = yaml.load((ROOT / 'deploy/aws-self-hosted/agenticml.yaml').read_text(), Loader=CfnLoader)
     parameters = sorted(template['Parameters'])
@@ -308,64 +266,22 @@ def test_deploy_on_aws_page_has_the_key_facts():
 
 
 def test_contact_address_is_the_same_everywhere():
-    """Protects the Contact us button: the address in the server default, the docs
-    site button, the hosted template and the Terms page must be one address."""
-    import yaml
+    """Protects the Contact us button: the address in the server default and the
+    docs site button must be one address."""
     from agenticml.server.webauth import DEFAULT_CONTACT_EMAIL
-    from test_deploy_cloudformation import CfnLoader
 
-    terms = re.search(r'\[(\S+@\S+?)\]\(mailto:', _text('legal/terms.md'))
-    assert terms, 'legal/terms.md has no mailto contact link'
-    address = terms.group(1)
     button = (ROOT / 'website/src/components/ContactButton.astro').read_text(encoding='utf-8')
     constant = re.search(r"CONTACT_EMAIL = '([^']+)'", button)
     assert constant, 'ContactButton.astro has no CONTACT_EMAIL constant'
-    hosted = yaml.load((ROOT / 'deploy/aws/cloudformation/hosted.yaml').read_text(), Loader=CfnLoader)
-    assert DEFAULT_CONTACT_EMAIL == address
-    assert constant.group(1) == address
-    assert hosted['Parameters']['ContactEmail']['Default'] == address
-
-
-def test_hosted_keys_page_has_the_key_facts():
-    """Protects readers of the hosted sign-in and sync keys page: the
-    variables, the credentials file, the login and whoami commands, the web
-    session limits (from agenticml.server.webauth) and the key name length
-    limit (from agenticml.server.keys) must be on it and match the code, and
-    no key goes on a command line."""
-    from agenticml.server.keys import _NAME
-    from agenticml.server.webauth import SESSION_IDLE, SESSION_MAX_AGE
-
-    page = 'hosted/keys.md'
-    text = _text(page)
-    needles = [
-        'AGENTICML_API_KEY', 'AGENTICML_HOST', 'AGENTICML_CONFIG_DIR',
-        'credentials.json', 'agenticml login --host https://app.agenticml.xyz',
-        'agenticml whoami',
-    ]
-    missing = [needle for needle in needles if needle not in text]
-    assert not missing, f'{page} does not mention {missing}'
-
-    assert SESSION_IDLE % 3600 == 0, f'SESSION_IDLE={SESSION_IDLE} is not a whole number of hours; update this test'
-    assert SESSION_MAX_AGE % 86400 == 0, f'SESSION_MAX_AGE={SESSION_MAX_AGE} is not a whole number of days; update this test'
-    idle = f'{SESSION_IDLE // 3600} hours'
-    max_age = f'{SESSION_MAX_AGE // 86400} days'
-    assert idle in text, f'{page} does not state the web session idle limit "{idle}" (SESSION_IDLE)'
-    assert max_age in text, f'{page} does not state the web session maximum age "{max_age}" (SESSION_MAX_AGE)'
-
-    parsed = re.search(r'\{1,(\d+)\}', _NAME.pattern)
-    assert parsed, f'cannot read the maximum length from _NAME.pattern {_NAME.pattern!r}; update this test'
-    length = f'up to {int(parsed.group(1))} characters'
-    assert length in text, f'{page} does not state the key name length limit "{length}" (_NAME in server/keys.py)'
-
-    assert not _login_key_examples(text), _login_key_examples(text)
+    assert constant.group(1) == DEFAULT_CONTACT_EMAIL
 
 
 # The docs site moved to https://agenticml.xyz/ (root path, package 38). The old
 # github.io URL may stay only where it is history (docs/plans, blog posts such
-# as the one announcing the move), the hosted monitor's ignored hosts, and tests.
+# as the one announcing the move), the site monitor's ignored hosts, and tests.
 OLD_DOCS_URL = 'agenticml.github.io/agenticml-lite'
 OLD_DOCS_URL_ALLOWED = ('docs/plans/', 'website/src/content/docs/blog/',
-                        'scripts/monitor_hosted.py', 'tests/')
+                        'scripts/monitor_site.py', 'tests/')
 SKIPPED_DIRS = {'node_modules', 'dist', '.venv', '.git', '__pycache__', '.pytest_cache',
                 '.mypy_cache', '.ruff_cache', '.astro'}
 
@@ -387,7 +303,7 @@ def _repo_text_files():
 def test_no_old_github_pages_docs_url():
     """Protects readers from the old docs address: no file outside
     docs/plans/, the blog posts (dated history, e.g. the one announcing the
-    move), scripts/monitor_hosted.py and tests/ may link to
+    move), scripts/monitor_site.py and tests/ may link to
     agenticml.github.io/agenticml-lite; the docs are at https://agenticml.xyz/."""
     bad = [
         str(path.relative_to(ROOT))
@@ -502,6 +418,31 @@ def test_landing_images_match_the_readme_images():
         f'{stale}. scripts/make_readme_images.py regenerated docs/assets/: copy the new images '
         'to website/src/assets/landing/ and website/public/social-preview.png (package 42)'
     )
+
+
+SERVICE_HOST = 'app.agenticml.xyz'
+
+
+def test_site_never_mentions_the_hosted_service():
+    """Protects the site from naming the removed hosted service: no file under
+    website/src/ and not README.md contains app.agenticml.xyz, and no site page
+    contains "hosted service" (any case). Fails if the site sources are not found."""
+    paths = [p for p in sorted((ROOT / 'website/src').rglob('*')) if p.is_file()]
+    assert paths, 'no files found under website/src'
+    bad_host = []
+    bad_phrase = []
+    for path in paths + [ROOT / 'README.md']:
+        relative = path.relative_to(ROOT).as_posix()
+        try:
+            text = path.read_text(encoding='utf-8')
+        except UnicodeDecodeError:
+            continue
+        if SERVICE_HOST in text:
+            bad_host.append(relative)
+        if path in paths and 'hosted service' in text.lower():
+            bad_phrase.append(relative)
+    assert not bad_host, f'{SERVICE_HOST} is named in {bad_host}'
+    assert not bad_phrase, f'"hosted service" is named in {bad_phrase}'
 
 
 def _table_row_naming(text, *needles):

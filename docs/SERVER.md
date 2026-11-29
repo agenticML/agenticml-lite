@@ -4,7 +4,7 @@
 
 It runs in two modes from the same codebase:
 - **Self-hosted**: runs on your own hardware or VM. Server state lives in SQLite, run files and objects on local disk. One workspace (`default`) is configured by default; operators can create more. No external dependencies, no Docker container required.
-- **Hosted**: multi-workspace deployment on AWS. Server state lives in PostgreSQL (Amazon RDS), content-addressed objects in Amazon S3, run files and shadow Git lineage on Amazon EFS. Multiple server processes run behind an Application Load Balancer on a single hostname (`app.agenticml.xyz`) with Firebase authentication.
+- **Hosted**: a multi-workspace deployment mode, for example on AWS. Server state lives in PostgreSQL (for example Amazon RDS), content-addressed objects in Amazon S3, run files and shadow Git lineage on shared file storage (for example Amazon EFS). Multiple server processes run behind a load balancer on a single hostname with Firebase authentication.
 
 ## Architecture
 
@@ -119,8 +119,6 @@ agenticml server serve --contact-email help@lab.example.org ...
 agenticml server serve --contact-email off ...
 ```
 
-The hosted service (`app.agenticml.xyz`) sets `contact@agenticml.xyz` through the `ContactEmail` stack parameter, so it runs with a **Contact us** button.
-
 ## Private network (no Tailscale)
 
 Run the server and dashboard inside a private VPC or lab network without Tailscale or internet connectivity. All traffic starts inside the network, terminated by a local TLS reverse proxy with an internal certificate.
@@ -218,7 +216,7 @@ When connecting to internal HTTPS servers signed by private CAs:
   4. System default CA roots (honours `REQUESTS_CA_BUNDLE`)
 
   `login` ignores the bundle saved for the host: it uses `--ca-bundle`, then `AGENTICML_CA_BUNDLE`, then the system roots. A successful `login` replaces the saved entry for the host, so pass `--ca-bundle` on every `login`. Items 1-4 apply to `sync` and `whoami`.
-- **Why save bundles per host**: Specifying a CA bundle replaces the default roots rather than adding to them. A workstation syncing to both an internal lab server and the public hosted service (`app.agenticml.xyz`) should save the bundle per host using `agenticml login --ca-bundle` rather than exporting `AGENTICML_CA_BUNDLE` globally, which would cause public certificate verification to fail.
+- **Why save bundles per host**: Specifying a CA bundle replaces the default roots rather than adding to them. A workstation syncing to both an internal lab server and a public server should save the bundle per host using `agenticml login --ca-bundle` rather than exporting `AGENTICML_CA_BUNDLE` globally, which would cause public certificate verification to fail.
 - **Verification cannot be disabled**: There is no flag or option to disable TLS certificate checks.
 - **File ownership and permissions**: Custom CA bundles and their parent directories must be owned by the user or root and must not be group- or world-writable (`mode & 0o022 == 0`).
 - **Plain HTTP trust**: Running `agenticml login --insecure` to a non-local `http://` host records consent for that exact host in `credentials.json`. Subsequent `sync` and `whoami` commands to that saved host do not require the `--insecure` flag. Older saved entries require one more `login --insecure` to store this flag. Commands that transmit API keys over plain HTTP emit `warning: sending the API key over plain http to <host>`. Running `login` again for a host replaces its saved entry, so repeat `--ca-bundle` or `--insecure`.
@@ -427,7 +425,7 @@ Authorization: Bearer aml_...
 - **Automatic workspace resolution**: The server resolves the workspace directly from the bearer key on incoming `/v2` requests. Sync clients do not need to specify a workspace slug or URL prefix.
 - **Run ownership**: Runs synced with an API key are owned by the account associated with that key. Only keys belonging to the run's owner can write or append to that run.
 - **Identity verification**: `GET /v2/whoami` reports the calling key name, user account, role, protocol version, and the bound workspace slug (`"workspace": "<slug>"`).
-- **Multiple workspaces on one machine**: `agenticml login` saves only one key per server hostname, so running login for a second workspace replaces the first. For multiple workspaces on the same host, keep credentials separate using environment variables in each workspace's shell: set `AGENTICML_HOST` (e.g. `https://app.agenticml.xyz`) and read `AGENTICML_API_KEY` without echo (`read -rsp 'API key: ' AGENTICML_API_KEY; export AGENTICML_API_KEY`). Sync state is keyed by host and workspace (`<host>/w/<slug>`), so a single local store can sync the same run to multiple workspaces on one host. Separate `AGENTICML_DIR` directories (or `agenticml sync RUN_ID --reset` with the second key) are only needed with older clients.
+- **Multiple workspaces on one machine**: `agenticml login` saves only one key per server hostname, so running login for a second workspace replaces the first. For multiple workspaces on the same host, keep credentials separate using environment variables in each workspace's shell: set `AGENTICML_HOST` (e.g. `https://agenticml.example.com`) and read `AGENTICML_API_KEY` without echo (`read -rsp 'API key: ' AGENTICML_API_KEY; export AGENTICML_API_KEY`). Sync state is keyed by host and workspace (`<host>/w/<slug>`), so a single local store can sync the same run to multiple workspaces on one host. Separate `AGENTICML_DIR` directories (or `agenticml sync RUN_ID --reset` with the second key) are only needed with older clients.
 
 ### Managing API keys via CLI
 
@@ -543,7 +541,7 @@ Enforce storage and traffic limits per workspace using `--limits`:
 agenticml server serve --limits /etc/agenticml-limits.json
 ```
 
-Example limits configuration file (also shipped as `docs/examples/limits.json`; `deploy/aws/limits.json` is the hosted one):
+Example limits configuration file (also shipped as `docs/examples/limits.json`):
 
 ```json
 {
@@ -821,7 +819,7 @@ A custom CA bundle replaces default system root certificates. Save the bundle pe
 
 Every append, atomic write, and object put on the server does `os.fsync` plus a directory fsync. That is the main extra cost when `<data>` is on EFS or another network filesystem. `server/tmp` and `store` must already be on the same filesystem (the server refuses to start otherwise). Run a single server process per data directory when using SQLite. NFSv4 emulates `flock` on `server.lock`; AWS documents NFSv4.1 (`nfsvers=4.1`) for EFS, and that is the recommended mount.
 
-The first two tables below were measured on local NVMe, then again with a modelled fsync delay injected **only in the benchmark's server process**. They are modelled numbers, not measurements on real EFS. 5 ms and 20 ms are assumptions for typical EFS commit latency on small writes. The real-EFS table (measured on the hosted service's filesystem settings, Nov 16, 2026) comes after them. Recommendations below are from **1 and 8 clients only**; larger N is unmeasured.
+The first two tables below were measured on local NVMe, then again with a modelled fsync delay injected **only in the benchmark's server process**. They are modelled numbers, not measurements on real EFS. 5 ms and 20 ms are assumptions for typical EFS commit latency on small writes. The real-EFS table (measured on a real EFS file system, Nov 16, 2026) comes after them. Recommendations below are from **1 and 8 clients only**; larger N is unmeasured.
 
 The first published tables held a process-wide `objects_lock` across each object PUT's temp-file `fsync`, rename, and directory fsync. After those runs, object writes fsync the private temp file with no lock held, then take one lock per `objects/<hh>` prefix only for the unsafe-destination check, the already-present check, `mkdir`, `os.replace`, and the directory fsync. The 20 ms 1-client and 8-client configs and the local 8-client config were re-run after that change. Before/after rows below use the numbers already published here as **before**. The local 1-client and both 5 ms rows were not re-run (labelled pre-change). Every before/after row is a single run with unquantified noise. The before and after runs were not on guaranteed identical machine state.
 
@@ -831,7 +829,7 @@ The first published tables held a process-wide `objects_lock` across each object
 
 ### Real EFS (Fargate, us-east-2)
 
-Measured on Nov 16, 2026 on a restored copy of the hosted filesystem (see the restore drill in `deploy/aws/README.md`), with the same settings as production: General Purpose, Elastic throughput, encrypted, mounted over TLS through an access point.
+Measured on Nov 16, 2026 on an EFS file system with these settings: General Purpose, Elastic throughput, encrypted, mounted over TLS through an access point.
 
 **Environment:** Fargate ARM64, 4 vCPU and 16 GB visible (task size 4096/8192), Python 3.12.12, us-east-2b. NFS 4.1 with `rsize`/`wsize` 1 MiB, `hard`, `noresvport`, `timeo=600`, `retrans=2`. `scripts/bench_server.py` from commit `0bd558d`, default workload above. The task ran for about 3 minutes. Each configuration was run 3 times. Cells show the median with the range of the 3 runs.
 

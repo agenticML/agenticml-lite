@@ -1,9 +1,8 @@
-"""scripts/monitor_hosted.py (weekly hosted check) and .github/workflows/monitor.yml."""
+"""scripts/monitor_site.py (weekly docs link check) and .github/workflows/monitor.yml."""
 from __future__ import annotations
 
 import importlib.util
 import io
-import json
 import re
 import urllib.error
 from pathlib import Path
@@ -12,12 +11,9 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("monitor_hosted", ROOT / "scripts" / "monitor_hosted.py")
+spec = importlib.util.spec_from_file_location("monitor_site", ROOT / "scripts" / "monitor_site.py")
 monitor = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(monitor)
-
-HOST = "https://app.example.test"
-
 
 class Response:
     def __init__(self, status=200, body=b""):
@@ -75,51 +71,6 @@ def clear_sleeps():
     sleeps.clear()
 
 
-OK_BODY = json.dumps({"ok": True}).encode()
-
-
-def health(*answers):
-    return FakeOpener({("GET", HOST + "/healthz"): list(answers)})
-
-
-# ------------------------------------------------------------------ health
-
-def test_health_passes_on_ok_true():
-    opener = health(OK_BODY)
-    assert monitor.check_health(HOST, opener, no_sleep) == []
-    assert opener.calls == [("GET", HOST + "/healthz")]
-    assert sleeps == []
-
-
-@pytest.mark.parametrize("answer, text", [
-    (json.dumps({"ok": False}).encode(), "unexpected answer"),
-    (b"not json", "unexpected answer"),
-    ((200, json.dumps({"ok": True, "extra": 1}).encode()), "unexpected answer"),
-    (500, "HTTP 500"),
-    (404, "HTTP 404"),
-    (urllib.error.URLError(ConnectionRefusedError(111, "Connection refused")), "Connection refused"),
-    (TimeoutError("timed out"), "TimeoutError"),
-])
-def test_health_failures_are_bounded_by_three_attempts(answer, text):
-    opener = health(answer)
-    (failure,) = monitor.check_health(HOST, opener, no_sleep)
-    assert failure.startswith("healthz: ") and text in failure
-    assert len(opener.calls) == 3
-    assert sleeps == [monitor.HEALTH_DELAY] * 2
-
-
-def test_health_recovers_within_the_retries():
-    opener = health(503, urllib.error.URLError("reset"), OK_BODY)
-    assert monitor.check_health(HOST, opener, no_sleep) == []
-    assert len(opener.calls) == 3
-
-
-def test_health_url_joins_without_a_double_slash():
-    opener = health(OK_BODY)
-    monitor.check_health(HOST + "/", opener, no_sleep)
-    assert opener.calls == [("GET", HOST + "/healthz")]
-
-
 # ------------------------------------------------------------ external links
 
 def write_docs(tmp_path, files):
@@ -145,12 +96,12 @@ def test_external_links_keeps_only_real_deduplicated_urls(tmp_path):
         "a.md": (
             "See [x](https://real.sample.org/page) and https://github.com/agenticML/agenticml-lite/issues.\n"
             "Again https://github.com/agenticML/agenticml-lite/issues, and **https://other.dev/path**.\n"
-            "Placeholders: https://<hostname>/x https://app.agenticml.xyz/w/<slug>/runs https://aml.example.com\n"
+            "Placeholders: https://<hostname>/x https://aml.example.com/w/<slug>/runs https://aml.example.com\n"
             "https://example.com/y http://127.0.0.1:6006 http://localhost:8080/ https://x.example/z\n"
             "https://agenticml.lab.internal https://agenticml.lab.internal:8443/x "
             "https://app.example.test/a https://foo.invalid https://my.localhost/\n"
             "`pip install git+https://github.com/agenticML/agenticml-lite`\n"
-            "Ours: https://app.agenticml.xyz/login https://api.agenticml.xyz https://docs.agenticml.xyz/a "
+            "Ours: https://api.agenticml.xyz https://docs.agenticml.xyz/a "
             "https://agenticml.github.io/agenticml-lite/hosted/ https://agenticml.xyz/hosted/ https://www.agenticml.xyz/\n"
             "Elided https://... and https://<machine>\n"
             "Raw: https://raw.githubusercontent.com/agenticML/agenticml-lite/main/deploy/systemd/a.service "
@@ -257,10 +208,8 @@ def docs_with(tmp_path, *urls):
     return write_docs(tmp_path / "docs", {"page.md": "\n".join(urls) + "\n"})
 
 
-def main_opener(health_answers, links):
-    table = {("GET", HOST + "/healthz"): health_answers}
-    table.update({("HEAD", url): answer for url, answer in links.items()})
-    return FakeOpener(table)
+def main_opener(links):
+    return FakeOpener({("HEAD", url): answer for url, answer in links.items()})
 
 
 def run_main(args, opener):
@@ -272,28 +221,20 @@ def run_main(args, opener):
 def test_main_exits_zero_when_everything_passes(tmp_path):
     docs = docs_with(tmp_path, URL)
     report = tmp_path / "report.md"
-    code, out = run_main(["--host", HOST, "--docs-dir", str(docs), "--report", str(report)],
-                         main_opener(OK_BODY, {URL: 200}))
+    code, out = run_main(["--docs-dir", str(docs), "--report", str(report)], main_opener({URL: 200}))
     assert code == 0
+    assert "# Site monitor report" in out
     assert "Result: ok" in out and "Docs links checked: 1" in out
+    assert "Host:" not in out and "healthz" not in out
     assert report.read_text() == out
-
-
-def test_main_exits_one_on_a_failing_health_check_and_reports_it(tmp_path):
-    docs = docs_with(tmp_path, URL)
-    report = tmp_path / "report.md"
-    code, out = run_main(["--host", HOST, "--docs-dir", str(docs), "--report", str(report)],
-                         main_opener(500, {URL: 200}))
-    assert code == 1
-    assert "healthz: HTTP 500" in report.read_text()
 
 
 def test_main_report_names_a_broken_link_and_warnings(tmp_path):
     broken, limited = "https://broken.dev/gone", "https://limited.dev/page"
     docs = docs_with(tmp_path, broken, limited)
     report = tmp_path / "report.md"
-    code, _ = run_main(["--host", HOST, "--docs-dir", str(docs), "--report", str(report)],
-                       main_opener(OK_BODY, {broken: 404, limited: 429}))
+    code, _ = run_main(["--docs-dir", str(docs), "--report", str(report)],
+                       main_opener({broken: 404, limited: 429}))
     text = report.read_text()
     assert code == 1
     assert f"- link {broken}: HTTP 404" in text
@@ -303,34 +244,26 @@ def test_main_report_names_a_broken_link_and_warnings(tmp_path):
 
 def test_main_warnings_alone_do_not_fail(tmp_path):
     docs = docs_with(tmp_path, URL)
-    code, out = run_main(["--host", HOST, "--docs-dir", str(docs)], main_opener(OK_BODY, {URL: 429}))
+    code, out = run_main(["--docs-dir", str(docs)], main_opener({URL: 429}))
     assert code == 0 and "## Warnings" in out
 
 
-def test_main_no_links_only_checks_health(tmp_path):
-    opener = main_opener(OK_BODY, {})
-    code, out = run_main(["--host", HOST, "--no-links", "--docs-dir", str(tmp_path / "missing")], opener)
-    assert code == 0 and opener.calls == [("GET", HOST + "/healthz")]
-    assert "skipped" in out
-
-
 def test_main_usage_errors_exit_two(tmp_path, capsys):
-    opener = main_opener(OK_BODY, {})
-    code, _ = run_main(["--host", HOST, "--docs-dir", str(tmp_path / "missing")], opener)
+    opener = main_opener({})
+    code, _ = run_main(["--docs-dir", str(tmp_path / "missing")], opener)
     assert code == 2 and "docs directory not found" in capsys.readouterr().err
-    code, _ = run_main(["--host", "ftp://x", "--docs-dir", str(tmp_path)], opener)
-    assert code == 2
     assert opener.calls == []
     with pytest.raises(SystemExit) as exc:
         monitor.main(["--bogus"], opener=opener, sleep=no_sleep)
     assert exc.value.code == 2
+    with pytest.raises(SystemExit) as exc:
+        monitor.main(["--host", "https://x.example"], opener=opener, sleep=no_sleep)
+    assert exc.value.code == 2
 
 
-def test_main_uses_the_environment_host(tmp_path, monkeypatch):
-    monkeypatch.setenv("AGENTICML_HOST", HOST)
-    opener = main_opener(OK_BODY, {})
-    code, out = run_main(["--no-links"], opener)
-    assert code == 0 and f"Host: {HOST}" in out
+def test_the_app_host_is_not_ignored():
+    # No page links to it any more, so a new link to it must be checked like any other.
+    assert "app.agenticml.xyz" not in monitor.IGNORED_HOSTS
 
 
 # ----------------------------------------------------------------- workflow
@@ -344,7 +277,7 @@ def test_monitor_workflow_triggers_and_guards():
     triggers = workflow[True] if True in workflow else workflow["on"]  # PyYAML reads `on` as True
     assert len(triggers["schedule"]) == 1 and triggers["schedule"][0]["cron"] == "17 6 * * 1"
     assert "workflow_dispatch" in triggers
-    assert workflow["concurrency"]["group"] == "hosted-monitor"
+    assert workflow["concurrency"]["group"] == "site-monitor"
     (job,) = workflow["jobs"].values()
     assert job["permissions"] == {"contents": "read", "issues": "write"}
     assert "agenticML/agenticml-lite" in job["if"] and "github.repository" in job["if"]
@@ -361,13 +294,13 @@ def test_monitor_workflow_runs_use_env_only_and_report_through_gh():
     for run in runs:
         assert "${{" not in run, run
     text = "\n".join(runs)
-    assert re.search(r"gh issue create .*--label hosted", text)
-    assert "--title 'Hosted monitor failed'" in text
+    assert re.search(r"gh issue create .*--label documentation", text)
+    assert "--title 'Site monitor failed'" in text
     assert "gh issue comment" in text and "gh issue close" in text
     assert "secrets." not in text
     check = next(s for s in job["steps"] if s.get("id") == "check")
     assert check["continue-on-error"] is True
-    assert check["run"].startswith("python scripts/monitor_hosted.py")
+    assert check["run"].startswith("python scripts/monitor_site.py")
     conditions = [s.get("if") for s in job["steps"]]
     assert "steps.check.outcome == 'failure'" in conditions
     assert "steps.check.outcome == 'success'" in conditions

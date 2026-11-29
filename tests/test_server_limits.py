@@ -1363,13 +1363,12 @@ def test_server_doc_limits_example_loads(tmp_path):
     assert 'free_workspaces_per_account' in text.split('### Limit enforcement', 1)[1].split('\n## ', 1)[0]
 
 
-def test_hosted_doc_describes_suspended_workspace_statuses():
-    text = Path('docs/HOSTED.md').read_text()
-    match = re.search(r'^### Suspending a workspace\n(.*?)(?=^#{1,3} )', text, re.S | re.M)
-    assert match is not None, 'docs/HOSTED.md: no "Suspending a workspace" section'
-    section = match.group(1)
-    assert '404' in section and '403' in section and 'workspace suspended' in section
-    assert 'for all workspace endpoints' not in section
+def test_server_doc_describes_suspended_workspace_statuses():
+    text = Path('docs/SERVER.md').read_text()
+    match = re.search(r'^# Suspend or resume a workspace \((.*?)\)$', text, re.M)
+    assert match is not None, 'docs/SERVER.md: no "Suspend or resume a workspace" comment'
+    comment = match.group(1)
+    assert '404 on the dashboard' in comment and '403 to sync clients' in comment
 
 
 def _patch_plan(server, cookie, body):

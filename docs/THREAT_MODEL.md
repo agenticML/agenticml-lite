@@ -71,7 +71,7 @@ Trust boundaries define the isolation model across single-tenant and multi-tenan
 
 ### 5. Open sign-up abuse
 
-- **Threat**: Malicious actors automate mass account and workspace creation on the hosted service to consume free storage or spam the infrastructure.
+- **Threat**: Malicious actors automate mass account and workspace creation on a hosted (open sign-up) deployment to consume free storage or spam the infrastructure.
 - **Controls**:
   - **Verified email requirement**: First sign-in via Firebase requires a verified email address before an account or personal workspace is provisioned. Unverified accounts cannot create workspaces or accept invites.
   - **Free workspace quota**: Each user account is restricted to owning at most 1 workspace on the `free` plan.
@@ -115,7 +115,7 @@ Trust boundaries define the isolation model across single-tenant and multi-tenan
 
 - **Threat**: An attacker attempts to escalate privileges to server administrator through email spoofing, account takeover, or unauthorised list modification.
 - **Controls**:
-  - **Protected configuration**: The admin email list lives in the protected GitHub `hosted` environment (requiring manual reviewer approval) and the stack parameter (`AdminEmails` / `AGENTICML_SERVER_ADMIN_EMAILS`).
+  - **Protected configuration**: The admin email list lives in the operator's server configuration (`--admin-emails` / `AGENTICML_SERVER_ADMIN_EMAILS`), which only the operator can change.
   - **Verified email matching**: Only a Firebase-verified email address (Google OAuth or email/password with email verified) matches the list (compared case-insensitively). Unverified emails and untrusted identity providers are rejected.
   - **No account takeover**: The list never takes over an account that has a password or another identity. Accounts created by the list get a personal workspace only when open sign-up is on, at most once, within the free limits.
   - **Scoped revocation**: List removal revokes only list-granted rights, at the next sign-in (use `/admin` Remove to revoke at once). Rights granted on `/admin` or via the CLI are kept.

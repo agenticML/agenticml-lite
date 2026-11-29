@@ -131,7 +131,7 @@ def test_firebase_config_has_contact_email_only_in_operator_mode(tmp_path, monke
     for i, value in enumerate((None, '', 'off', 'OFF')):
         with firebase_running(tmp_path / f'other-{i}', contact_email=value) as httpd:
             assert json.loads(call(httpd, '/auth/firebase/config')[2]) == plain
-    # Choosing the default address explicitly is operator mode, like the hosted service.
+    # Choosing the default address explicitly is operator mode, the same as any operator who sets it.
     with firebase_running(tmp_path / 'explicit', contact_email=DEFAULT_CONTACT_EMAIL) as httpd:
         assert json.loads(call(httpd, '/auth/firebase/config')[2])['contact_email'] == DEFAULT_CONTACT_EMAIL
 
