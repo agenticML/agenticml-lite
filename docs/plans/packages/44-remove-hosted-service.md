@@ -247,7 +247,7 @@ service.
 
 Part 44.5 (AWS and GitHub) was done by the supervisor with the owner's
 approval, in us-east-2. No copy of the hosted service's data is kept. The
-leftovers of the old agenticml-server are listed under "Kept".
+leftovers of the old agenticml-server were deleted the next day, see below.
 
 Deleted:
 
@@ -273,14 +273,32 @@ Left for the owner:
 - Cost Explorer: on Dec 1, 2026 (two days later), check for ECS, RDS, ELB, EFS
   or public IPv4 charges.
 
-Kept, by the owner's choice (leftovers of the old agenticml-server):
+Deleted later (Nov 30, 2026), with the owner's approval. These were the
+leftovers of the old agenticml-server, in us-east-2, and in us-east-1 for
+CloudFront and its certificate:
 
-- S3 `agenticml-frontend` and `agenticml-user-artifacts`; ECR `agenticml/backend`;
-  the `api.agenticml.xyz` certificate; three manual RDS snapshots; log groups
-  `/aws/rds/instance/agenticml-db/postgresql` and `/ecs/agenticml-backend`; the
-  GitHub OIDC provider; the backend and frontend deploy roles.
-- The server's hosted-mode code (Postgres, S3, Firebase, workspaces) stays in
-  the MIT package for self-hosters.
+- Three manual RDS snapshots, and log groups
+  `/aws/rds/instance/agenticml-db/postgresql` and `/ecs/agenticml-backend`.
+- S3 buckets `agenticml-frontend` and `agenticml-user-artifacts` (no copy
+  kept), and ECR repository `agenticml/backend`.
+- The disabled CloudFront distribution for `dashboard.agenticml.xyz` and its
+  origin access control.
+- ACM certificates for `api.agenticml.xyz` and `dashboard.agenticml.xyz`.
+- SSM parameters `/agenticml/prod/DB_PASSWORD` and
+  `/agenticml/prod/CLICKHOUSE_PASSWORD`.
+- Security groups `agenticml-ecs-sg`, `agenticml-db-sg`, `agenticml-alb-sg`
+  and `agenticml-vm-sg`.
+- IAM roles `agenticml-backend-deploy`, `agenticml-frontend-deploy`,
+  `agenticml-ecs-execution-role` and `agenticml-ecs-task-role`, and the unused
+  `temp_function-role-hqs319xq` with its policy.
+- The GitHub OIDC provider `token.actions.githubusercontent.com`.
 
-The owner decisions on the leftovers and the Firebase and DNS steps are in the
-roadmap Backlog under "Owner steps".
+A re-check found nothing left in any region except the account's IAM users,
+which are kept on purpose. The account has no budget alert. None is needed
+while nothing is billed, unless resources are created again.
+
+The server's hosted-mode code (Postgres, S3, Firebase, workspaces) stays in
+the MIT package for self-hosters.
+
+The Firebase, DNS and bill-check steps are in the roadmap Backlog under
+"Owner steps".
