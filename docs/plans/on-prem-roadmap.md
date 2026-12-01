@@ -705,15 +705,18 @@ on Nov 17, 2026; none of the entries below blocked it.
   - Done when: `app.agenticml.xyz` no longer resolves, the Firebase project is
     gone, and the bill shows no hosted charges; whether the old deploy logs were deleted
     is recorded here.
-- **Decide on the old agenticml-server leftovers** (owner, optional). Kept by
-  the owner's choice on Nov 29, 2026: S3 `agenticml-frontend` and
-  `agenticml-user-artifacts`, ECR `agenticml/backend`, the `api.agenticml.xyz`
-  certificate, three manual RDS snapshots, log groups
-  `/aws/rds/instance/agenticml-db/postgresql` and `/ecs/agenticml-backend`, the
-  GitHub OIDC provider, and the backend and frontend deploy roles. The account
-  has no budget alert, because the monthly budget went with the bootstrap
-  stack. Fix: decide later whether to delete them, and whether to recreate a
-  budget alert. Done when: decided and recorded here.
+- **Old agenticml-server leftovers** (owner). Done: deleted on Nov 30, 2026,
+  with the owner's approval, in us-east-2, and in us-east-1 for CloudFront and
+  its certificate. Deleted: the three manual RDS snapshots, the S3 buckets
+  `agenticml-frontend` and `agenticml-user-artifacts` (no copy kept), the ECR
+  repository `agenticml/backend`, the two log groups, the disabled CloudFront
+  distribution for `dashboard.agenticml.xyz` and its origin access control,
+  the ACM certificates for `api.agenticml.xyz` and `dashboard.agenticml.xyz`,
+  the two SSM parameters for the database and ClickHouse passwords, four
+  security groups, five IAM roles, and the GitHub OIDC provider. The account
+  now holds only its IAM users, which are kept on purpose. There is no budget
+  alert. None is needed while nothing is billed, unless resources are created
+  again.
 - **Release 3.4.0** (owner). Done: tag `v3.4.0`, PyPI 3.4.0 and the GitHub
   release with `agenticml.yaml` (Nov 28, 2026). The hosted deploy step became
   moot when the hosted service was removed (package 44).
