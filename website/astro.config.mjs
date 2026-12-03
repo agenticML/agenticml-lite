@@ -18,6 +18,8 @@ export default defineConfig({
 		'/legal/terms/': '/server/',
 		'/legal/privacy/': '/server/',
 		'/legal/acceptable-use/': '/server/',
+		// The first post was removed; its link lands on the blog.
+		'/blog/new-home/': '/blog/',
 	},
 	integrations: [
 		starlight({

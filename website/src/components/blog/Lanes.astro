@@ -1,0 +1,330 @@
+---
+// A before/after comparison: one lane where a person runs every step, next to
+// several parallel lanes where agents do the steps and the person appears only
+// at the approval points. Panels sit side by side on wide containers and stack
+// on narrow ones. Real HTML; colors come from Starlight's tokens.
+interface Chip {
+	label: string;
+	actor: 'person' | 'agent' | 'system';
+	// Set when the person approves at this chip.
+	gate?: string;
+}
+interface Lane {
+	name: string;
+	chips: Chip[];
+}
+interface Props {
+	beforeTitle: string;
+	beforeSteps: string[];
+	afterTitle: string;
+	lanes: Lane[];
+	// A final bar shown under the lanes, e.g. "You choose what runs next".
+	afterFooter?: string;
+	caption?: string;
+}
+
+const { beforeTitle, beforeSteps, afterTitle, lanes, afterFooter, caption } = Astro.props;
+const ACTOR_LABEL = { person: 'You', agent: 'Agent', system: 'System' } as const;
+---
+
+<figure class="lanes not-content">
+	<div class="panels">
+		<section class="panel before" aria-labelledby="lanes-before">
+			<h3 id="lanes-before"><span class="badge">Before</span> {beforeTitle}</h3>
+			<ol class="single">
+				{
+					beforeSteps.map((step) => (
+						<li>
+							<span class="step-label">{step}</span>
+							<span class="tag tag-person">You</span>
+						</li>
+					))
+				}
+			</ol>
+		</section>
+		<section class="panel after" aria-labelledby="lanes-after">
+			<h3 id="lanes-after"><span class="badge">After</span> {afterTitle}</h3>
+			<ul class="lane-list">
+				{
+					lanes.map((lane) => (
+						<li class="lane">
+							<p class="lane-name">{lane.name}</p>
+							<ol class="chips">
+								{lane.chips.map((chip) => (
+									<li class="chip">
+										<span class:list={['chip-box', `actor-${chip.actor}`, chip.gate && 'gate']}>
+											<span class="chip-label">{chip.label}</span>
+											{chip.gate && (
+												<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true">
+													<path d="M18.71 7.21a1 1 0 0 0-1.42 0l-7.45 7.46-3.13-3.14A1.02 1.02 0 1 0 5.29 13l3.84 3.84a1.001 1.001 0 0 0 1.42 0l8.16-8.16a1 1 0 0 0 0-1.47Z" />
+												</svg>
+											)}
+											<span class="visually-hidden">
+												({ACTOR_LABEL[chip.actor]}{chip.gate ? `; ${chip.gate}` : ''})
+											</span>
+										</span>
+										<span class="arrow" aria-hidden="true">{'\u2192'}</span>
+									</li>
+								))}
+							</ol>
+						</li>
+					))
+				}
+			</ul>
+			{
+				afterFooter && (
+					<p class="footer">
+						<span class="tag tag-person">You</span> {afterFooter}
+					</p>
+				)
+			}
+		</section>
+	</div>
+	<p class="legend" aria-label="Legend">
+		<span class="tag tag-person">You</span>
+		<span class="tag tag-agent">Agent</span>
+		<span class="tag tag-system">System</span>
+		<span class="tag tag-gate">Approval</span>
+	</p>
+	{caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+	.lanes {
+		container-type: inline-size;
+		margin: 2rem 0;
+		min-width: 0;
+	}
+
+	.panels {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1rem;
+	}
+
+	.panel {
+		min-width: 0;
+		padding: 1rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.75rem;
+		background-color: var(--sl-color-gray-6);
+	}
+
+	.after {
+		border-color: color-mix(in srgb, var(--sl-color-accent) 55%, var(--sl-color-gray-5));
+	}
+
+	h3 {
+		margin: 0 0 0.9rem;
+		font-size: var(--sl-text-base);
+		line-height: 1.3;
+		color: var(--sl-color-white);
+		overflow-wrap: anywhere;
+	}
+
+	.badge {
+		display: inline-block;
+		margin-right: 0.3rem;
+		padding: 0.05rem 0.45rem;
+		border-radius: 0.25rem;
+		font-size: 0.68rem;
+		font-weight: 650;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		background-color: var(--sl-color-gray-5);
+		color: var(--sl-color-gray-1);
+		vertical-align: 0.1em;
+	}
+	.after .badge {
+		background-color: var(--sl-color-accent-low);
+		color: var(--sl-color-accent-high);
+	}
+
+	ol,
+	ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+
+	/* Before: one lane, every step is yours. */
+	.single {
+		counter-reset: n;
+		display: grid;
+		gap: 0.4rem;
+	}
+	.single li {
+		counter-increment: n;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+		margin: 0;
+		padding: 0.45rem 0.65rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-left: 3px solid var(--sl-color-accent);
+		border-radius: 0.4rem;
+		background-color: var(--sl-color-black);
+		font-size: var(--sl-text-sm);
+		font-weight: 600;
+		color: var(--sl-color-white);
+	}
+	.step-label {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+	.step-label::before {
+		content: counter(n) '. ';
+		color: var(--sl-color-gray-3);
+		font-weight: 500;
+	}
+	.single .tag {
+		flex: none;
+	}
+
+	/* After: parallel lanes. */
+	.lane-list {
+		display: grid;
+		gap: 0.75rem;
+	}
+	.lane {
+		margin: 0;
+		padding: 0.6rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.5rem;
+		background-color: var(--sl-color-black);
+	}
+	.lane-name {
+		margin: 0 0 0.5rem;
+		font-size: var(--sl-text-xs);
+		font-weight: 650;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--sl-color-gray-2);
+	}
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 0;
+	}
+	.chip {
+		margin: 0;
+		display: flex;
+		align-items: center;
+		min-width: 0;
+	}
+	.chip:last-child .arrow {
+		display: none;
+	}
+	.arrow {
+		padding: 0 0.3rem;
+		color: var(--sl-color-gray-3);
+		font-size: 0.9rem;
+		line-height: 1;
+	}
+	.chip-box {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+		min-width: 0;
+		padding: 0.3rem 0.5rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-top: 3px solid var(--sl-color-gray-3);
+		border-radius: 0.4rem;
+		background-color: var(--sl-color-gray-6);
+		color: var(--sl-color-orange-high);
+		position: relative;
+	}
+	.chip-label {
+		font-size: var(--sl-text-xs);
+		font-weight: 650;
+		color: var(--sl-color-white);
+		overflow-wrap: anywhere;
+	}
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+	.gate {
+		border: 2px dashed var(--sl-color-orange);
+		border-top-width: 3px;
+	}
+	.actor-person {
+		border-top-color: var(--sl-color-accent);
+	}
+	.actor-agent {
+		border-top-color: var(--sl-color-purple);
+	}
+	.actor-system {
+		border-top-color: var(--sl-color-gray-3);
+	}
+	.footer {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.4rem;
+		margin: 0.75rem 0 0;
+		padding: 0.5rem 0.65rem;
+		border: 1px dashed var(--sl-color-gray-4);
+		border-radius: 0.5rem;
+		font-size: var(--sl-text-sm);
+		font-weight: 600;
+		color: var(--sl-color-gray-1);
+	}
+
+	.tag {
+		display: inline-flex;
+		align-items: center;
+		padding: 0.05rem 0.4rem;
+		border-radius: 0.25rem;
+		font-size: 0.68rem;
+		font-weight: 650;
+		line-height: 1.4;
+		letter-spacing: 0.02em;
+		text-transform: uppercase;
+		border: 1px solid transparent;
+	}
+	.tag-person {
+		background-color: var(--sl-color-accent-low);
+		color: var(--sl-color-accent-high);
+		border-color: color-mix(in srgb, var(--sl-color-accent) 45%, transparent);
+	}
+	.tag-agent {
+		background-color: var(--sl-color-purple-low);
+		color: var(--sl-color-purple-high);
+		border-color: color-mix(in srgb, var(--sl-color-purple) 45%, transparent);
+	}
+	.tag-system {
+		background-color: var(--sl-color-gray-5);
+		color: var(--sl-color-gray-1);
+		border-color: var(--sl-color-gray-4);
+	}
+	.tag-gate {
+		background-color: var(--sl-color-orange-low);
+		color: var(--sl-color-orange-high);
+		border: 1px dashed var(--sl-color-orange);
+	}
+
+	.legend {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		margin: 0.9rem 0 0;
+	}
+
+	figcaption {
+		margin-top: 0.75rem;
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-2);
+	}
+
+	@container (min-width: 44rem) {
+		.panels {
+			grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr);
+		}
+	}
+</style>

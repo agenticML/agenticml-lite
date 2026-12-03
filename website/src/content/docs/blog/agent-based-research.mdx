@@ -1,0 +1,191 @@
+---
+title: Agents write the code now. Research should run on the same loop
+date: 2026-12-03
+authors: team
+tags:
+  - research
+  - agents
+excerpt: Coding agents turned software work into a loop of specs, checks and approvals, and research can use the same loop if it is built for long runs, real compute and noisy results.
+---
+
+import { Card, CardGrid, Aside } from '@astrojs/starlight/components';
+import Flow from '../../../components/blog/Flow.astro';
+import Compare from '../../../components/blog/Compare.astro';
+import Lanes from '../../../components/blog/Lanes.astro';
+
+## The shift
+
+Most software work now runs through a loop that includes LLM agents. A person states what they want. An agent writes the change. Tests and review check it, and a person approves it. The same pattern covers reading unfamiliar code, fixing a failing test, and searching documentation for the one page that matters. More of that work goes through agents every month.
+
+<Flow
+  steps={[
+    { label: 'You state what you want', actor: 'person' },
+    { label: 'Agent writes the change', actor: 'agent' },
+    { label: 'Tests and review check it', actor: 'system' },
+    { label: 'You approve', actor: 'person', gate: true },
+  ]}
+  loop="next change"
+  caption="How most software work runs today."
+/>
+
+Machine learning research has mostly not made that move. Experiments are still set up and watched by hand. A script is edited, a job is launched, someone checks the logs in the morning, a spreadsheet collects the numbers, and a notebook records what was learned. Each step is simple. Together they take up much of the researcher's week.
+
+## Same loop, slower and more expensive
+
+Research follows a loop too. You form a hypothesis, design an experiment, change the training code, check that the change works, run it on GPUs for hours or days, read the results, and decide what to try next.
+
+<Flow
+  steps={[
+    { label: 'Hypothesis', actor: 'person' },
+    { label: 'Design the experiment', actor: 'person' },
+    { label: 'Change the training code', actor: 'person', slow: true },
+    { label: 'Check that it works', actor: 'person', slow: true },
+    { label: 'Run on GPUs', detail: 'Hours to days', actor: 'person', slow: true },
+    { label: 'Read the results', actor: 'person', slow: true },
+    { label: "Decide what's next", actor: 'person' },
+  ]}
+  loop="next hypothesis"
+  caption="The research loop. The marked steps are the glue work that sets the turnaround time."
+/>
+
+The slow part is rarely the idea. It is the turnaround: the glue work of setting up runs, keeping them alive, comparing them against each other, and writing down what happened. A shorter turnaround means more ideas tested in the same week. That is the main reason to bring agents into research. They can take on the glue work, so the researcher spends more of their time on the questions.
+
+## Why you cannot point an agent at a research repo
+
+A coding agent pointed at a research repository will happily edit the training script and launch a job. That is the problem. Five things make research different from the tasks these tools were built for.
+
+<Compare
+  columns={['A typical coding task', 'A research experiment']}
+  rows={[
+    { label: 'Cost of a mistake', a: 'A bad commit, reverted in minutes', b: 'A GPU budget spent overnight' },
+    { label: 'How long it runs', a: 'Seconds to minutes', b: 'Hours to days' },
+    { label: 'What "done" means', a: 'Tests pass', b: 'Tests pass, and the result is valid and holds up against a baseline' },
+    { label: 'What you need to keep', a: 'The diff', b: 'The code, config, data, environment and metrics behind every number' },
+    { label: 'What it touches', a: 'The repository', b: 'Private data, cloud accounts and real hardware' },
+  ]}
+/>
+
+The five points behind those rows:
+
+- **Compute costs real money.** A confused loop can spend a GPU budget in one night. An agent should not hold cloud credentials, and it should not decide on its own to start a job.
+- **Passing tests is not the finish line.** An experiment can run to completion and still be wrong. It may have changed two things at once, leaked evaluation data into training, or compared against a baseline that was not quite the same. Results are also noisy, so one better number may mean nothing.
+- **The time scales do not match.** Training runs last hours or days. An agent session lasts minutes. Something durable has to own the run, its timeouts and its cleanup, because the session that started the run will be gone long before the run ends.
+- **Provenance matters.** If you cannot say which code, config, data and environment produced a number, an agent-produced result is not worth trusting, however good it looks.
+- **Code and data need isolation.** Research code and data are often private or unpublished. Code an agent has just written is untrusted until someone has checked it, so it should run in isolation.
+
+## What a framework for agent-based research needs
+
+The loop that works for software can be adapted to research. We think it needs eight properties.
+
+<Flow
+  title="One experiment, end to end"
+  steps={[
+    { label: 'You describe the idea', actor: 'person' },
+    { label: 'Planning agent drafts the spec', detail: 'Read-only', actor: 'agent' },
+    { label: 'Approve the spec', actor: 'person', gate: true },
+    { label: 'Coding agent implements it', detail: 'On its own branch', actor: 'agent' },
+    { label: 'Your checks run', detail: 'Lint, tests, smoke run', actor: 'system' },
+    { label: 'Approve the diff', actor: 'person', gate: true },
+    { label: 'Launch', actor: 'person', gate: true },
+    { label: 'Run with time and cost caps', detail: 'Always torn down', actor: 'system' },
+    { label: 'Every number tracked', detail: 'With its spec, commit and environment', actor: 'system' },
+    { label: 'Agent writes the analysis', detail: 'And proposes the next experiment', actor: 'agent' },
+  ]}
+  loop="you pick the next experiment"
+  caption="People hold the three gates. The agent never starts compute."
+/>
+
+<CardGrid>
+  <Card title="1. The experiment is a contract" icon="document">
+    Before any code is written, you and the agent agree on a written spec: hypothesis, change, metrics, budget and success criteria. The coding agent works from the spec, not the chat.
+  </Card>
+  <Card title="2. Separate planning from doing" icon="random">
+    A planning agent can read the code and results but cannot write to the repository. An implementing agent writes code only on its own branch, and neither merges its own work.
+  </Card>
+  <Card title="3. Checks the agent does not control" icon="approve-check">
+    You define the lint rules, tests and a short smoke run, and they run in a pinned environment. The agent cannot edit the checks, and a person reviews any change to them.
+  </Card>
+  <Card title="4. People hold the gates that cost money or need judgment" icon="padlock">
+    A person approves the spec, approves the diff, and presses launch. The agent never starts compute on its own, even for a small change.
+  </Card>
+  <Card title="5. Hard limits on compute" icon="clock">
+    Every run has a time cap and a cost cap, and is torn down when it ends, fails or is cancelled. Leftover runs are found and cleaned up automatically.
+  </Card>
+  <Card title="6. Every result is traceable" icon="analytics">
+    Each run is tied to its spec, commit, environment and metrics, and each experiment records the one it followed from. That chain makes results comparable and reproducible.
+  </Card>
+  <Card title="7. Close the loop" icon="rocket">
+    When a run finishes, the agent reads the metrics, writes an analysis against the spec and proposes the next experiment. You decide which one runs; the analysis is a draft, not a conclusion.
+  </Card>
+  <Card title="8. Your agents, your infrastructure" icon="setting">
+    Use the coding agents your team already uses, and run the compute on your own machines or cloud account. Code and data stay where they are.
+  </Card>
+</CardGrid>
+
+## What changes for the researcher
+
+The role shifts from doing each step to directing the work. It is closer to a lead with a few capable assistants than to a person running every script by hand. Several lines of work can run in parallel, each with its own spec and branch, and the researcher checks them in turn instead of watching each one.
+
+Researcher time moves to the parts that need judgment: choosing what to test, reading analyses critically, and approving anything that spends money. Less time goes to rewriting the same setup code for the fifth time, and less goes to finding out on Monday that a job died on Saturday.
+
+<Lanes
+  beforeTitle="You run every step"
+  beforeSteps={[
+    'Form the hypothesis',
+    'Design the experiment',
+    'Change the training code',
+    'Check that it works',
+    'Launch and watch the run',
+    'Read the results',
+    "Decide what's next",
+  ]}
+  afterTitle="You direct several lines of work"
+  lanes={[
+    { name: 'Line A', chips: [
+      { label: 'Spec', actor: 'agent', gate: 'You approve the spec' },
+      { label: 'Code', actor: 'agent' },
+      { label: 'Checks', actor: 'system' },
+      { label: 'Review', actor: 'person', gate: 'You approve the diff' },
+      { label: 'Run', actor: 'system', gate: 'You launch' },
+      { label: 'Analysis', actor: 'agent' },
+    ] },
+    { name: 'Line B', chips: [
+      { label: 'Spec', actor: 'agent', gate: 'You approve the spec' },
+      { label: 'Code', actor: 'agent' },
+      { label: 'Checks', actor: 'system' },
+      { label: 'Review', actor: 'person', gate: 'You approve the diff' },
+      { label: 'Run', actor: 'system', gate: 'You launch' },
+      { label: 'Analysis', actor: 'agent' },
+    ] },
+    { name: 'Line C', chips: [
+      { label: 'Spec', actor: 'agent', gate: 'You approve the spec' },
+      { label: 'Code', actor: 'agent' },
+      { label: 'Checks', actor: 'system' },
+      { label: 'Review', actor: 'person', gate: 'You approve the diff' },
+      { label: 'Run', actor: 'system', gate: 'You launch' },
+      { label: 'Analysis', actor: 'agent' },
+    ] },
+  ]}
+  afterFooter="choose what runs next"
+  caption="Same work, different role: you hold the approvals and the choice of what to try next."
+/>
+
+## What still needs care
+
+<Aside type="caution" title="Agents can overclaim">
+Given a metric, an agent will optimize it, sometimes in ways that do not mean what you hoped. Keep evaluation sets the agent cannot see or change, and check any headline improvement against a simple baseline.
+</Aside>
+
+<Aside type="note" title="A result is evidence, not a conclusion">
+An analysis written by an agent is one more input to a judgment, and a human still owns that judgment and what gets published.
+</Aside>
+
+<Aside type="tip" title="Cost discipline matters more, not less">
+Iteration becomes cheap to start, which makes it easy to start a lot of runs. Caps and approvals are what keep a fast loop from becoming an expensive one.
+</Aside>
+
+## Where this goes
+
+Agents made software work faster by putting a loop of checks and approvals around them. Research needs the same loop, built for long runs, real compute and noisy results. We are working on this and will write more about each piece as it takes shape.
+
+If you are thinking about the same problem, we would like to hear how you run experiments today. Share it in [our discussions](https://github.com/agenticML/agenticml-lite/discussions).

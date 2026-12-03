@@ -1,0 +1,194 @@
+---
+// A two-column comparison table that turns into stacked cards on narrow
+// containers (each cell then carries its column name). Real <table> markup.
+interface Row {
+	label: string;
+	a: string;
+	b: string;
+}
+interface Props {
+	columns: [string, string];
+	rows: Row[];
+	caption?: string;
+}
+
+const { columns, rows, caption } = Astro.props;
+---
+
+<div class="compare not-content">
+	<table>
+		{caption && <caption>{caption}</caption>}
+		<thead>
+			<tr>
+				<td class="corner"></td>
+				<th scope="col" class="col-a">{columns[0]}</th>
+				<th scope="col" class="col-b">{columns[1]}</th>
+			</tr>
+		</thead>
+		<tbody>
+			{
+				rows.map((row) => (
+					<tr>
+						<th scope="row">{row.label}</th>
+						<td class="cell-a" data-label={columns[0]}>
+							{row.a}
+						</td>
+						<td class="cell-b" data-label={columns[1]}>
+							{row.b}
+						</td>
+					</tr>
+				))
+			}
+		</tbody>
+	</table>
+</div>
+
+<style>
+	.compare {
+		container-type: inline-size;
+		margin: 2rem 0;
+		min-width: 0;
+	}
+
+	table {
+		display: block;
+		width: 100%;
+		border-collapse: separate;
+		border-spacing: 0;
+		font-size: var(--sl-text-sm);
+	}
+
+	thead,
+	tbody,
+	tr,
+	th,
+	td {
+		display: block;
+	}
+
+	caption {
+		display: block;
+		margin-bottom: 0.5rem;
+		text-align: left;
+		color: var(--sl-color-gray-2);
+	}
+
+	/* Narrow: the header row is hidden; each row is a card. */
+	thead {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+
+	tbody tr {
+		margin-bottom: 1rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.75rem;
+		overflow: hidden;
+		background-color: var(--sl-color-gray-6);
+	}
+
+	tbody th {
+		padding: 0.6rem 0.9rem;
+		text-align: left;
+		font-weight: 650;
+		color: var(--sl-color-white);
+		background-color: var(--sl-color-gray-5);
+		overflow-wrap: anywhere;
+	}
+
+	td {
+		padding: 0.6rem 0.9rem;
+		color: var(--sl-color-gray-1);
+		overflow-wrap: anywhere;
+	}
+
+	td::before {
+		content: attr(data-label);
+		display: block;
+		margin-bottom: 0.15rem;
+		font-size: 0.7rem;
+		font-weight: 650;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+	}
+
+	.cell-a::before {
+		color: var(--sl-color-gray-3);
+	}
+	.cell-b {
+		border-top: 1px solid var(--sl-color-hairline);
+		border-left: 3px solid var(--sl-color-accent);
+		background-color: color-mix(in srgb, var(--sl-color-accent-low) 45%, transparent);
+	}
+	.cell-b::before {
+		color: var(--sl-color-accent-high);
+	}
+	.cell-a {
+		border-left: 3px solid var(--sl-color-gray-4);
+	}
+
+	/* Wide: a real table with a header row. */
+	@container (min-width: 36rem) {
+		table {
+			display: grid;
+			grid-template-columns: minmax(7rem, 0.8fr) minmax(0, 1.1fr) minmax(0, 1.4fr);
+			border: 1px solid var(--sl-color-gray-5);
+			border-radius: 0.75rem;
+			overflow: hidden;
+			background-color: var(--sl-color-gray-6);
+		}
+		caption {
+			grid-column: 1 / -1;
+			padding: 0.5rem 0.9rem;
+		}
+		thead,
+		tbody,
+		tr {
+			display: contents;
+		}
+		thead {
+			position: static;
+			width: auto;
+			height: auto;
+			clip-path: none;
+			overflow: visible;
+		}
+		.corner {
+			background-color: var(--sl-color-gray-5);
+		}
+		thead th {
+			padding: 0.7rem 0.9rem;
+			text-align: left;
+			font-weight: 650;
+			background-color: var(--sl-color-gray-5);
+			color: var(--sl-color-white);
+		}
+		thead .col-b {
+			box-shadow: inset 0 -3px 0 var(--sl-color-accent);
+		}
+		tbody tr {
+			margin: 0;
+			border: 0;
+			border-radius: 0;
+			background: none;
+		}
+		tbody th {
+			background-color: transparent;
+			border-top: 1px solid var(--sl-color-hairline);
+		}
+		td {
+			border-top: 1px solid var(--sl-color-hairline);
+			border-left: 0;
+		}
+		td::before {
+			display: none;
+		}
+		.cell-b {
+			border-left: 0;
+			background-color: color-mix(in srgb, var(--sl-color-accent-low) 45%, transparent);
+		}
+	}
+</style>

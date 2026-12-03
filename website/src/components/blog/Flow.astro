@@ -1,0 +1,350 @@
+---
+// A step-by-step flow chart in real HTML (no images, no scripts). Steps sit in
+// an ordered list: a row that wraps on wide containers, one column with down
+// arrows on narrow ones. Colors come from Starlight's tokens, so light and dark
+// both work.
+interface Step {
+	label: string;
+	detail?: string;
+	actor?: 'person' | 'agent' | 'system';
+	gate?: boolean;
+	slow?: boolean;
+}
+interface Props {
+	steps: Step[];
+	loop?: string;
+	caption?: string;
+	title?: string;
+}
+
+const { steps, loop, caption, title } = Astro.props;
+
+const ACTOR_LABEL = { person: 'You', agent: 'Agent', system: 'System' } as const;
+const hasActor = steps.some((step) => step.actor);
+const hasGate = steps.some((step) => step.gate);
+const hasSlow = steps.some((step) => step.slow);
+// Columns on a wide container: up to four steps in a row, then it wraps.
+const cols = Math.min(steps.length, 4);
+---
+
+<figure class="flow not-content" data-cols={cols}>
+	{title && <p class="flow-title">{title}</p>}
+	<ol class="steps">
+		{
+			steps.map((step) => (
+				<li
+					class:list={['step', step.actor && `actor-${step.actor}`, step.gate && 'gate', step.slow && 'slow']}
+				>
+					<div class="box">
+						<p class="tags">
+							<span class="num" aria-hidden="true" />
+							{step.actor && <span class={`tag tag-${step.actor}`}>{ACTOR_LABEL[step.actor]}</span>}
+							{step.gate && (
+								<span class="tag tag-gate">
+									<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true">
+										<path d="M18.71 7.21a1 1 0 0 0-1.42 0l-7.45 7.46-3.13-3.14A1.02 1.02 0 1 0 5.29 13l3.84 3.84a1.001 1.001 0 0 0 1.42 0l8.16-8.16a1 1 0 0 0 0-1.47Z" />
+									</svg>
+									Approval
+								</span>
+							)}
+							{step.slow && <span class="tag tag-slow">slow</span>}
+						</p>
+						<p class="label">{step.label}</p>
+						{step.detail && <p class="detail">{step.detail}</p>}
+					</div>
+					<span class="arrow" aria-hidden="true"></span>
+				</li>
+			))
+		}
+	</ol>
+	{
+		loop && (
+			<p class="loop">
+				<span class="loop-glyph" aria-hidden="true">↺</span>
+				<span class="visually-hidden">Then repeat: </span>
+				{loop}
+			</p>
+		)
+	}
+	{
+		hasActor && (
+			<p class="legend" aria-label="Legend">
+				<span class="tag tag-person">You</span>
+				<span class="tag tag-agent">Agent</span>
+				<span class="tag tag-system">System</span>
+				{hasGate && <span class="tag tag-gate">Approval</span>}
+				{hasSlow && <span class="tag tag-slow">slow</span>}
+			</p>
+		)
+	}
+	{caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+	.flow {
+		container-type: inline-size;
+		margin: 2rem 0;
+		padding: 1rem;
+		border: 1px solid var(--sl-color-hairline);
+		border-radius: 0.75rem;
+		background-color: var(--sl-color-gray-6);
+		min-width: 0;
+		--gap: 1.75rem;
+	}
+
+	.flow-title {
+		margin: 0 0 1rem;
+		font-size: var(--sl-text-sm);
+		font-weight: 650;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--sl-color-gray-2);
+	}
+
+	.steps {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--gap);
+		counter-reset: step;
+	}
+
+	.step {
+		position: relative;
+		margin: 0;
+		min-width: 0;
+		counter-increment: step;
+		--arrow: grid;
+	}
+
+	.box {
+		position: relative;
+		height: 100%;
+		box-sizing: border-box;
+		padding: 0.7rem 0.75rem 0.75rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-top: 3px solid var(--sl-color-gray-3);
+		border-radius: 0.5rem;
+		background-color: var(--sl-color-black);
+		overflow-wrap: anywhere;
+	}
+
+	.num {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: 1.1rem;
+		height: 1.1rem;
+		border-radius: 50%;
+		background-color: var(--sl-color-gray-5);
+		color: var(--sl-color-gray-1);
+		font-size: 0.7rem;
+		font-weight: 600;
+		line-height: 1;
+	}
+	.num::before {
+		content: counter(step);
+	}
+
+	.label {
+		margin: 0;
+		font-size: var(--sl-text-sm);
+		font-weight: 600;
+		line-height: 1.35;
+		color: var(--sl-color-white);
+	}
+
+	.detail {
+		margin: 0.25rem 0 0;
+		font-size: var(--sl-text-xs);
+		color: var(--sl-color-gray-2);
+	}
+
+	.tags {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25rem;
+		margin: 0 0 0.4rem;
+	}
+
+	/* An approval gate: dashed border and a check mark. */
+	.gate .box {
+		border: 2px dashed var(--sl-color-orange);
+		border-top-width: 3px;
+		padding: calc(0.7rem - 1px) calc(0.75rem - 1px) calc(0.75rem - 1px);
+	}
+
+	/* Actors: top accent plus a text tag, so color is never the only cue. */
+	.actor-person .box {
+		border-top-color: var(--sl-color-accent);
+	}
+	.actor-agent .box {
+		border-top-color: var(--sl-color-purple);
+	}
+	.actor-system .box {
+		border-top-color: var(--sl-color-gray-3);
+	}
+
+	/* A slow step: diagonal stripes. */
+	.slow .box {
+		background-image: repeating-linear-gradient(
+			135deg,
+			color-mix(in srgb, var(--sl-color-gray-3) 18%, transparent) 0 6px,
+			transparent 6px 12px
+		);
+	}
+
+	.tag {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.2rem;
+		padding: 0.05rem 0.4rem;
+		border-radius: 0.25rem;
+		font-size: 0.68rem;
+		font-weight: 650;
+		line-height: 1.4;
+		letter-spacing: 0.02em;
+		text-transform: uppercase;
+		border: 1px solid transparent;
+	}
+	.tag-person {
+		background-color: var(--sl-color-accent-low);
+		color: var(--sl-color-accent-high);
+		border-color: color-mix(in srgb, var(--sl-color-accent) 45%, transparent);
+	}
+	.tag-agent {
+		background-color: var(--sl-color-purple-low);
+		color: var(--sl-color-purple-high);
+		border-color: color-mix(in srgb, var(--sl-color-purple) 45%, transparent);
+	}
+	.tag-system {
+		background-color: var(--sl-color-gray-5);
+		color: var(--sl-color-gray-1);
+		border-color: var(--sl-color-gray-4);
+	}
+	.tag-gate {
+		background-color: var(--sl-color-orange-low);
+		color: var(--sl-color-orange-high);
+		border: 1px dashed var(--sl-color-orange);
+	}
+	.tag-slow {
+		background-color: transparent;
+		color: var(--sl-color-gray-2);
+		border-color: var(--sl-color-gray-4);
+		background-image: repeating-linear-gradient(
+			135deg,
+			color-mix(in srgb, var(--sl-color-gray-3) 25%, transparent) 0 4px,
+			transparent 4px 8px
+		);
+		text-transform: none;
+		font-style: italic;
+	}
+
+	/* Arrows sit in the gap after each box (below it on narrow containers). */
+	.arrow {
+		display: var(--arrow);
+		place-items: center;
+		position: absolute;
+		top: 100%;
+		left: 0;
+		right: 0;
+		height: var(--gap);
+		color: var(--sl-color-gray-3);
+		font-size: 1.1rem;
+		line-height: 1;
+		pointer-events: none;
+	}
+	.arrow::before {
+		content: '\2193';
+	}
+	.step:last-child {
+		--arrow: none;
+	}
+
+	.loop {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		margin: 1rem 0 0;
+		padding: 0.5rem 0.75rem;
+		border: 1px dashed var(--sl-color-gray-4);
+		border-radius: 0.5rem;
+		font-size: var(--sl-text-sm);
+		font-weight: 600;
+		color: var(--sl-color-gray-1);
+		overflow-wrap: anywhere;
+	}
+	.loop-glyph {
+		font-size: 1.2rem;
+		line-height: 1;
+		color: var(--sl-color-accent-high);
+	}
+
+	.legend {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		margin: 1rem 0 0;
+	}
+
+	figcaption {
+		margin-top: 0.75rem;
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-2);
+	}
+
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	/* Medium (448px): two columns, an arrow between the two boxes of a row. */
+	@container (min-width: 28rem) {
+		.steps {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.flow[data-cols='1'] .steps {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.arrow {
+			top: 0;
+			bottom: 0;
+			left: 100%;
+			right: auto;
+			width: var(--gap);
+			height: auto;
+		}
+		.arrow::before {
+			content: '\2192';
+		}
+		.step:nth-child(2n) {
+			--arrow: none;
+		}
+	}
+
+	/* Wide: the full row, wrapping after data-cols steps. */
+	@container (min-width: 34rem) {
+		.flow[data-cols='3'] .steps {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+		.flow[data-cols='4'] .steps {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+			.flow[data-cols] .step {
+			--arrow: grid;
+		}
+		.flow[data-cols='2'] .step:nth-child(2n),
+		.flow[data-cols='3'] .step:nth-child(3n),
+		.flow[data-cols='4'] .step:nth-child(4n),
+		.flow[data-cols] .step:last-child {
+			--arrow: none;
+		}
+	}
+</style>
