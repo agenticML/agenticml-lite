@@ -20,7 +20,7 @@ sidebar:
 
 ## Run and capture options
 
-Read by `agenticml run`. `agenticml.init()` also reads `AGENTICML_PROJECT`, `AGENTICML_TASK` and `AGENTICML_LINEAGE`; for the rest, pass the matching `init()` argument.
+Read by `agenticml run`. `agenticml.init()` also reads `AGENTICML_PROJECT`, `AGENTICML_TASK` and `AGENTICML_LINEAGE`. Since 3.6.0 it also reads `AGENTICML_NAME`, `AGENTICML_TAGS`, `AGENTICML_NOTES`, `AGENTICML_GROUP`, `AGENTICML_JOB_TYPE`, `AGENTICML_PARENT` and `AGENTICML_ALLOW_CROSS_TASK`. An argument passed to `init()` wins over its variable. Tags are merged: the script's tags come first, then the variable's. An invalid `AGENTICML_PARENT` logs a warning and is ignored. Reopening an existing run with `id=` keeps its stored values. For the rest, pass the matching `init()` argument. `AGENTICML_RUN_ID` and `AGENTICML_RESUME` are read only by `agenticml run`, because one job can start several scripts.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |

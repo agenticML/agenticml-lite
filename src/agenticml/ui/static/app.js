@@ -308,7 +308,19 @@ const button = (text, onclick, kind = "ghost", attrs = {}) =>
 const chip = (text, tone = "") =>
   el("span", { class: `chip ${tone}`, text, title: text });
 const isNumber = (value) => typeof value === "number" && Number.isFinite(value);
-const lowerBetter = (key) => /loss|err|error/i.test(key);
+// Error rates and distances, matched as whole words: "power" and "answer" are
+// not metrics to minimise. "per" is left out because of tokens_per_sec.
+const LOWER_BETTER_WORDS = new Set(
+  ("wer cer der eer mer ter rtf mse rmse mae mape " +
+    "nll ppl perplexity fid kid fad mcd latency").split(" "),
+);
+const lowerBetter = (key) =>
+  /loss|err|error/i.test(key) ||
+  String(key)
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .some((word) => LOWER_BETTER_WORDS.has(word));
 // Status words are lowercase. A finished run that never logged a metric
 // says so instead of looking like a clean result.
 const hasMetrics = (run) =>

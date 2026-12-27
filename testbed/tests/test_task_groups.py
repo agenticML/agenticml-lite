@@ -453,3 +453,34 @@ def test_lineage_inspector_says_no_snapshot_instead_of_code_changed(page, tmp_pa
             expect(code).to_have_text(text)
         # Only runs whose snapshots can be compared ask the server for a code diff.
         assert not [url for url in fetched if "/api/runs/" in url]
+
+
+@pytest.mark.parametrize("width", [1400, 375])
+def test_error_rate_tasks_treat_smaller_as_best(page, tmp_path, ui_server_factory, width):
+    root = tmp_path / "direction"
+    _tasks(root, [
+        dict(task="asr", name="asr first", summary={"wer": 2.40}),
+        dict(task="asr", name="asr second", summary={"wer": 1.95}),
+        dict(task="tts", name="tts first", summary={"utmos": 4.2}),
+        dict(task="tts", name="tts second", summary={"utmos": 3.1}),
+    ])
+    with ui_server_factory(root) as server:
+        page.set_viewport_size({"width": width, "height": 900})
+        home(page, server)
+        expect(_group(page, "asr").locator(".task-metric")).to_have_text("wer ↓ 1.95")
+        expect(_group(page, "tts").locator(".task-metric")).to_have_text("utmos ↑ 4.2")
+        _no_overflow(page)
+
+
+def test_metric_direction_matches_whole_words_only(page, tmp_path, ui_server_factory):
+    root = tmp_path / "words"
+    arrows = {
+        "val_loss": "↓", "valWer": "↓", "eval/wer": "↓", "seedtts_en.wer": "↓",
+        "CER": "↓", "latency_ms": "↓", "power": "↑", "answer": "↑",
+        "timer_score": "↑", "tokens_per_sec": "↑", "maeve": "↑",
+    }
+    _tasks(root, [dict(task=f"task-{i}", summary={key: 1.0}) for i, key in enumerate(arrows)])
+    with ui_server_factory(root) as server:
+        home(page, server)
+        for i, (key, arrow) in enumerate(arrows.items()):
+            expect(_group(page, f"task-{i}").locator(".task-metric")).to_have_text(f"{key} {arrow} 1")

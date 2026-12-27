@@ -101,17 +101,20 @@ otherwise they count as no task.
 under the store root, including for projects without Git. The project is never
 written to. Disable with `lineage=False` or `AGENTICML_LINEAGE=0` (`false`, `no`,
 `off` also work). Resume preserves the original snapshot. `parent_run_id=`
-selects an explicit parent, as does `agenticml run --parent RUN_ID` (env
-`AGENTICML_PARENT`); a self-parent is ignored. New runs inherit the parent's
+selects an explicit parent, as does `agenticml run --parent RUN_ID` or the
+`AGENTICML_PARENT` variable, which `init()` reads too (3.6.0 and later); a
+self-parent is ignored. New runs inherit the parent's
 task unless `task=` / `--task` or a valid `AGENTICML_TASK` supplies one.
 The CLI and Python API both warn when an explicit or valid environment task
 differs from an explicit parent's task, if the parent is readable, in the same
 project, and has a task. Silence the warning with `--allow-cross-task`,
-`AGENTICML_ALLOW_CROSS_TASK=1` (CLI), or `init(..., allow_cross_task=True)`.
+`AGENTICML_ALLOW_CROSS_TASK=1` (CLI and `init()`), or `init(...,
+allow_cross_task=True)`.
 Missing or unreadable parents are recorded with a warning; a parent in another
 project also warns and leaves the child's project unchanged. Its task is not
 inherited, and the child snapshot has no Git parent commit.
-An invalid `--parent` / `AGENTICML_PARENT` is a usage error (exit 2).
+An invalid `--parent` / `AGENTICML_PARENT` is a usage error (exit 2) under
+`agenticml run`. `init()` logs a warning and ignores it.
 `--parent` only applies to new runs: a resumed run keeps its stored parent,
 with a warning if it differs. Under `agenticml run`,
 an `init(parent_run_id=...)` that differs logs a warning and keeps the launcher's

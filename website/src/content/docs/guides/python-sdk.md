@@ -169,6 +169,19 @@ Select an explicit parent with `parent_run_id=`. A warning is logged when the pa
 agenticml.init(project="demo", task="asr", parent_run_id="20261027T021500-ab12cd34")
 ```
 
+## Label runs from a job queue
+
+A launcher that starts scripts it does not own can set the labels in the environment. Export the variables before the script starts:
+
+```bash
+export AGENTICML_GROUP=sweep-3
+export AGENTICML_TAGS=asr,nightly
+export AGENTICML_PARENT=20261027T021500-ab12cd34
+python train.py
+```
+
+The script calls plain `agenticml.init()`, and the run gets the group, the tags and the parent. This needs 3.6.0 or later. The rules, including what an invalid parent does, are on the [configuration page](/reference/configuration/#run-and-capture-options).
+
 ## Disabling tracking
 
 Set `AGENTICML_MODE=disabled` or pass `mode="disabled"`. Every call becomes a no-op, so you can leave tracking code in place.

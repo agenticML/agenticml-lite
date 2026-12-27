@@ -15,6 +15,7 @@ plans live next to it:
 - Release 3.3: [packages/36-aws-self-deploy.md](packages/36-aws-self-deploy.md).
 - Release 3.4: [packages/41-import-trackers.md](packages/41-import-trackers.md).
 - Release 3.5: [packages/43-dashboard-embed.md](packages/43-dashboard-embed.md).
+- Release 3.6: [packages/45-init-env-metric-direction.md](packages/45-init-env-metric-direction.md).
 
 ## Product direction
 
@@ -48,6 +49,7 @@ plans live next to it:
 | **3.3** | Deploy in your own AWS account | One CloudFormation template (EC2 + SQLite from PyPI, ALB + ACM, Cognito sign-up and sign-in) and OIDC sign-in in the server | A deployer with an AWS account and a Route 53 domain launches the template, signs up with the admin email and syncs a run, with no other setup; released Nov 20, 2026 as 3.3.0 (tag `v3.3.0`, [PyPI](https://pypi.org/project/agenticml-lite/3.3.0/), [GitHub release](https://github.com/agenticML/agenticml-lite/releases/tag/v3.3.0)) |
 | **3.4** | Import from other trackers | `agenticml import` for TensorBoard event files, MLflow (`mlruns/` and `mlflow.db`), W&B local runs and W&B cloud, CSV/JSONL with Lightning and Hugging Face logs; imported runs are normal finished runs in the local store | Each source's fixtures import into a fresh store and show in `agenticml ui` with metrics, images, config and original times; a repeat import skips every run; released Nov 28, 2026 as 3.4.0 (tag `v3.4.0`, [plan](packages/release-3-4-0.md)) |
 | **3.5** | Embed the dashboard in another application | `--frame-ancestors` on `server serve` (only the dashboard page becomes frameable, only by listed origins), an `embed=1` mode without the top bar and a `theme` parameter, and a `#/lineage/<run_id>` route | A page on a listed origin shows the run, compare and lineage views in a frame with no top bar; any other origin is refused; a server without the option answers with the same headers as 3.4; released Nov 29, 2026 as 3.5.0 (tag `v3.5.0`, [plan](packages/release-3-5-0.md)) |
+| **3.6** | Label runs from a job queue | `agenticml.init()` reads the run labels from the environment (`AGENTICML_NAME`, `AGENTICML_TAGS`, `AGENTICML_NOTES`, `AGENTICML_GROUP`, `AGENTICML_JOB_TYPE`, `AGENTICML_PARENT`, `AGENTICML_ALLOW_CROSS_TASK`); the dashboard treats WER-like metrics (`wer`, `cer`, `rtf`, `mse`, ...) as lower-is-better | A script with plain `init()`, started with `AGENTICML_GROUP`, `AGENTICML_TAGS` and `AGENTICML_PARENT` set, records all three; a `wer` task shows its lowest value as best; in review, tagged `v3.6.0` after the PR merges ([plan](packages/release-3-6-0.md)) |
 | Later | Scale and lifecycle | Unscheduled; see below | – |
 
 Decision (Nov 5, 2026): the server ships only as the `agenticml-lite`
@@ -454,6 +456,23 @@ this package (`plans/ui-07-agenticml-embed-mode.md` and
 Package 42 (the product landing page) is tracked under Outreach below and is
 not part of this release.
 
+### 3.6: label runs from a job queue
+
+Added Dec 27, 2026 (owner, integrating agenticml-lite with a GPU job queue
+that starts training scripts which do not set their own labels).
+The rules are in the plan: the environment fills only what the script leaves
+out, an argument or flag keeps winning, an invalid parent is a warning in
+`init()` so training never stops, and `AGENTICML_RUN_ID` and
+`AGENTICML_RESUME` stay launcher-only. The same release fixes the dashboard's
+lower-is-better test for WER-like metrics.
+
+| # | Package | Depends on | Coder | Size | Plan | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 45 | `init()` reads the run environment; WER-like metrics are lower-is-better | – | Sonnet; docs agent for 45.3; supervisor reviews | M | [plan](packages/45-init-env-metric-direction.md) | in review |
+| 45.1 | `init()` reads the run environment: name, tags, notes, group, job type, parent, cross-task flag; a flag or argument still wins | – | Sonnet | M | [plan](packages/45-init-env-metric-direction.md#part-451-init-reads-the-environment-sonnet) | in review |
+| 45.2 | Metric direction: `lowerBetter` also matches whole words such as `wer`, `cer`, `rtf`, `mse` | – | Sonnet | S | [plan](packages/45-init-env-metric-direction.md#part-452-metric-direction-sonnet) | in review |
+| 45.3 | Docs: configuration reference, Python SDK guide, `docs/SDK.md`, releases page | 45.1, 45.2 | docs agent; supervisor fact-checks | S | [plan](packages/45-init-env-metric-direction.md#part-453-docs-docs-agent-writes-supervisor-fact-checks) | in review |
+
 ### Outreach
 
 Started Nov 19, 2026 (owner: "i want to increase the github stars, and
@@ -674,7 +693,7 @@ workspaces) stays in the MIT package as a self-hosting option. The decisions
 Unfinished work found along the way that is not part of a package above. Each
 entry says where, the problem, the fix, and when it is done. Place entries by
 priority. 3.3.0 (with 3.1 and 3.2) was released on Nov 20, 2026. 3.3.1 was
-released on Nov 23, 2026. 3.4.0 was released on Nov 28, 2026. 3.5.0 was released on Nov 29, 2026.
+released on Nov 23, 2026. 3.4.0 was released on Nov 28, 2026. 3.5.0 was released on Nov 29, 2026. 3.6.0 is ready; the owner pushes the tag.
 
 Package 30 (Nov 17, 2026) cleared the Backlog before the 3.0 release: 21
 entries were fixed in parts 30.1–30.6 (for two of them, the many-process
@@ -690,6 +709,11 @@ on Nov 17, 2026; none of the entries below blocked it.
 
 ### Owner steps
 
+- **Release 3.6.0** (owner). After the PR merges: push the annotated tag
+  `v3.6.0` on the merge commit (this starts `publish.yml`); approve the
+  `pypi` environment if the run waits for it; publish the GitHub release.
+  Done when PyPI lists 3.6.0 (`https://pypi.org/project/agenticml-lite/3.6.0/`).
+  The [release plan](packages/release-3-6-0.md) has the steps.
 - **Finish the hosted teardown** (owner).
   - Where: Namecheap DNS for `agenticml.xyz`; the Firebase console; AWS Cost
     Explorer.
@@ -908,6 +932,21 @@ Found with the database password rotation fix
   - Done when: a test checks `Content-Encoding: gzip` and the immutable
     header on versioned URLs, and a repeat dashboard load fetches no static
     file.
+
+Found with package 45 ([plan](packages/45-init-env-metric-direction.md),
+Dec 27, 2026):
+
+- **A task's headline metric is a guess from key order.**
+  - Where: `src/agenticml/ui/static/app.js` `headline` (used by
+    `primaryMetric`, so by best run and best path).
+  - Problem: it takes the first summary key matching `loss|acc`, else the
+    first numeric key. A run whose summary has `train_minutes` before `wer`
+    is ranked by minutes, and a `loss` always hides `wer`.
+  - Fix: let the owner choose (for example `metric = "wer"` in
+    `agenticml.toml` next to `task`, or a picker in the task header), and
+    keep the guess as the fallback.
+  - Done when: a task with `loss` and `wer` in its summaries can show `wer`
+    as its headline, and best run and best path follow it.
 
 Found with the cross-host lineage diff fix
 ([plan](packages/fix-lineage-diff-cross-host-parent.md), Nov 22, 2026). None
