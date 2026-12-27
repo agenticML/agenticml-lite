@@ -87,7 +87,7 @@ class RunSettings:
         def optional(name: str) -> str | None:
             return (env.get(name) or "").strip() or None
 
-        tags = [t.strip() for t in env.get("AGENTICML_TAGS", "").split(",") if t.strip()]
+        tags = _globals._split_tags(env.get("AGENTICML_TAGS"))
         parent_run_id = env.get("AGENTICML_PARENT") or None
         if parent_run_id is not None and not valid_run_id(parent_run_id):
             raise ValueError("AGENTICML_PARENT must be a valid run id")
@@ -383,6 +383,8 @@ def _start_run(settings: RunSettings, resolved: _Resolved):
             flush_interval=settings.flush_interval,
             only_main_process=settings.only_main_process,
             _raise_init_errors=settings.id is not None,
+            # The settings already merged flags and environment.
+            _env_defaults=False,
         )
     except Exception as exc:
         if settings.id is not None:

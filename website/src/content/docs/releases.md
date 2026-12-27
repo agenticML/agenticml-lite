@@ -11,10 +11,10 @@ Use this table to choose the version for your setup:
 
 | Path | Version | Install command |
 | --- | --- | --- |
-| Local tracking only | 3.5.0 from PyPI | `pip install agenticml-lite` |
-| Self-hosted server | 3.5.0 from PyPI | `pip install 'agenticml-lite[system]'` |
+| Local tracking only | 3.6.0 from PyPI | `pip install agenticml-lite` |
+| Self-hosted server | 3.6.0 from PyPI | `pip install 'agenticml-lite[system]'` |
 
-`pip install agenticml-lite` installs 3.5.0, which includes the server. To stay on 1.0.0, run `pip install agenticml-lite==1.0.0`. Version 1.0.0 supports local tracking only. It cannot sync to a 2.x or 3.0 server.
+`pip install agenticml-lite` installs 3.6.0, which includes the server. To stay on 1.0.0, run `pip install agenticml-lite==1.0.0`. Version 1.0.0 supports local tracking only. It cannot sync to a 2.x or 3.0 server.
 
 ### Check your version
 
@@ -25,6 +25,41 @@ pip show agenticml-lite
 ```
 
 This works on every version. The `agenticml --version` command works from 3.0. On 1.0.0 and 2.x, use `pip show`.
+
+---
+
+## 3.6.0
+
+**Status:** Released Dec 27, 2026 (tag `v3.6.0`). On PyPI.
+
+Training machines need 3.6.0 to label runs through the environment. The dashboard needs it for the metric direction, both `agenticml ui` and the server. Nothing in the store format or in the sync protocol changes.
+
+This is a behaviour change: a script that already runs with these variables set now gets them.
+
+Install from PyPI:
+
+```bash
+pip install -U 'agenticml-lite[system]'
+```
+
+### Label runs from the environment
+
+`agenticml.init()` reads the run labels that `agenticml run` already reads: `AGENTICML_NAME`, `AGENTICML_TAGS`, `AGENTICML_NOTES`, `AGENTICML_GROUP`, `AGENTICML_JOB_TYPE`, `AGENTICML_PARENT` and `AGENTICML_ALLOW_CROSS_TASK`. A job queue can set them before it starts a script that calls plain `init()`. See [Run and capture options](/reference/configuration/#run-and-capture-options) and [Label runs from a job queue](/guides/python-sdk/#label-runs-from-a-job-queue).
+
+- **Arguments win:** An argument passed to `init()` wins over its variable. Tags are merged: the script's tags come first, then the variable's.
+- **Invalid parent:** An invalid `AGENTICML_PARENT` logs a warning and is ignored, so training runs on. Under `agenticml run` it is still a usage error (exit 2).
+- **Resume:** Reopening an existing run with `id=` keeps its stored values.
+- **Launcher only:** `AGENTICML_RUN_ID` and `AGENTICML_RESUME` are still read only by `agenticml run`, because one job can start several scripts.
+
+### Metrics where lower is better
+
+Before 3.6.0, only names that contain `loss` or `err` counted as lower-is-better. For WER, the best run and the best path were inverted. Now a name also counts when one of its whole words is one of these:
+
+`wer`, `cer`, `der`, `eer`, `mer`, `ter`, `rtf`, `mse`, `rmse`, `mae`, `mape`, `nll`, `ppl`, `perplexity`, `fid`, `kid`, `fad`, `mcd`, `latency`
+
+Words are split at non-alphanumeric characters and at a lower-case to upper-case change. So `eval/wer`, `valWer` and `seedtts_en.wer` match, and `tokens_per_sec` does not. Only whole words count, so `answer` does not match `wer`.
+
+The rule sets the direction for the best run, the best path, the sort order, the arrows and the delta colours.
 
 ---
 

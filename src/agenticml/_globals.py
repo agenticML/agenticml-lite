@@ -11,6 +11,7 @@ import threading
 from .code_tracking import _normalize_task
 from .distributed import is_main_process
 from .run import Run
+from .store.layout import resolve_root, run_dir, valid_run_id
 
 logger = logging.getLogger("agenticml")
 
@@ -79,6 +80,64 @@ def _resolve_mode(explicit):
     return "local" if mode == "offline" else mode
 
 
+def _split_tags(raw):
+    """Parse ``AGENTICML_TAGS``: comma-separated, stripped, empties dropped."""
+    return [tag.strip() for tag in (raw or "").split(",") if tag.strip()]
+
+
+def _env_text(variable):
+    return os.environ.get(variable, "").strip() or None
+
+
+def _run_exists(dir, run_id):
+    try:
+        return (run_dir(resolve_root(dir), run_id) / "meta.json").is_file()
+    except Exception:
+        # Run() reports the problem. Meanwhile do not touch stored fields.
+        return True
+
+
+def _apply_env_defaults(name, dir, kwargs):
+    """Label a new run from the environment, for a script a job queue starts.
+
+    Fills ``kwargs`` in place and returns the name. An argument that is not
+    None wins; tags are merged. Reopening an existing run changes nothing.
+    A bad value is ignored: it must never stop or disable training.
+    """
+    run_id = kwargs.get("id")
+    if run_id is not None and _run_exists(dir, run_id):
+        return name
+    if name is None:
+        name = _env_text("AGENTICML_NAME")
+    for argument, variable in (
+        ("group", "AGENTICML_GROUP"),
+        ("job_type", "AGENTICML_JOB_TYPE"),
+        ("notes", "AGENTICML_NOTES"),
+    ):
+        if kwargs.get(argument) is None:
+            value = _env_text(variable)
+            if value is not None:
+                kwargs[argument] = value
+    if kwargs.get("parent_run_id") is None:
+        parent = _env_text("AGENTICML_PARENT")
+        if parent is not None:
+            if valid_run_id(parent):
+                kwargs["parent_run_id"] = parent
+            else:
+                logger.warning("ignoring AGENTICML_PARENT=%r: not a valid run id", parent)
+    env_tags = _split_tags(os.environ.get("AGENTICML_TAGS"))
+    if env_tags:
+        tags = []
+        for tag in [*(kwargs.get("tags") or []), *env_tags]:
+            if tag not in tags:
+                tags.append(tag)
+        kwargs["tags"] = tags
+    if kwargs.get("allow_cross_task") is None:
+        if os.environ.get("AGENTICML_ALLOW_CROSS_TASK", "").strip().lower() in {"1", "true", "yes", "on"}:
+            kwargs["allow_cross_task"] = True
+    return name
+
+
 def init(
     project=None,
     name=None,
@@ -88,6 +147,7 @@ def init(
     verbose=False,
     lineage=True,
     _raise_init_errors=False,
+    _env_defaults=True,
     **kwargs,
 ):
     """Start a run and register it as the module-level active run.
@@ -102,6 +162,14 @@ def init(
     `"offline"` is an alias for `"local"`.
     `dir` selects the local root (explicit arg > AGENTICML_DIR > ``~/.agenticml``).
     `verbose=True` prints the run id and local asset paths to stdout.
+
+    A new run also reads `AGENTICML_NAME`, `AGENTICML_GROUP`,
+    `AGENTICML_JOB_TYPE`, `AGENTICML_NOTES`, `AGENTICML_PARENT` and
+    `AGENTICML_ALLOW_CROSS_TASK`; an argument you pass wins. `AGENTICML_TAGS`
+    is merged after your `tags`. An invalid `AGENTICML_PARENT` logs a warning
+    and is ignored. Reopening an existing run with `id=` reads none of these,
+    so its stored values are kept. `AGENTICML_RUN_ID` and `AGENTICML_RESUME`
+    are read only by `agenticml run`.
     """
     global _active_run
 
@@ -133,6 +201,8 @@ def init(
             return _active_run
 
         try:
+            if _env_defaults:
+                name = _apply_env_defaults(name, dir, kwargs)
             _active_run = Run(
                 project=project,
                 name=name,
