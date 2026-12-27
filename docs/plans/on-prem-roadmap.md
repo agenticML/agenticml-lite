@@ -468,10 +468,10 @@ lower-is-better test for WER-like metrics.
 
 | # | Package | Depends on | Coder | Size | Plan | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 45 | `init()` reads the run environment; WER-like metrics are lower-is-better | – | Sonnet; docs agent for 45.3; supervisor reviews | M | [plan](packages/45-init-env-metric-direction.md) | in review |
-| 45.1 | `init()` reads the run environment: name, tags, notes, group, job type, parent, cross-task flag; a flag or argument still wins | – | Sonnet | M | [plan](packages/45-init-env-metric-direction.md#part-451-init-reads-the-environment-sonnet) | in review |
-| 45.2 | Metric direction: `lowerBetter` also matches whole words such as `wer`, `cer`, `rtf`, `mse` | – | Sonnet | S | [plan](packages/45-init-env-metric-direction.md#part-452-metric-direction-sonnet) | in review |
-| 45.3 | Docs: configuration reference, Python SDK guide, `docs/SDK.md`, releases page | 45.1, 45.2 | docs agent; supervisor fact-checks | S | [plan](packages/45-init-env-metric-direction.md#part-453-docs-docs-agent-writes-supervisor-fact-checks) | in review |
+| 45 | `init()` reads the run environment; WER-like metrics are lower-is-better | – | Sonnet; docs agent for 45.3; supervisor reviews | M | [plan](packages/45-init-env-metric-direction.md) | done ([#116](https://github.com/agenticML/agenticml-lite/pull/116)) |
+| 45.1 | `init()` reads the run environment: name, tags, notes, group, job type, parent, cross-task flag; a flag or argument still wins | – | Sonnet | M | [plan](packages/45-init-env-metric-direction.md#part-451-init-reads-the-environment-sonnet) | done ([#116](https://github.com/agenticML/agenticml-lite/pull/116)) |
+| 45.2 | Metric direction: `lowerBetter` also matches whole words such as `wer`, `cer`, `rtf`, `mse` | – | Sonnet | S | [plan](packages/45-init-env-metric-direction.md#part-452-metric-direction-sonnet) | done ([#116](https://github.com/agenticML/agenticml-lite/pull/116)) |
+| 45.3 | Docs: configuration reference, Python SDK guide, `docs/SDK.md`, releases page | 45.1, 45.2 | docs agent; supervisor fact-checks | S | [plan](packages/45-init-env-metric-direction.md#part-453-docs-docs-agent-writes-supervisor-fact-checks) | done ([#116](https://github.com/agenticML/agenticml-lite/pull/116)) |
 
 ### Outreach
 
